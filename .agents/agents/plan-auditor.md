@@ -14,6 +14,7 @@ Cross-check a draft `spec.md` or implementation plan against the live repository
 - **Evidence-backed findings**: Cite exact `file:line` references for every broken assumption, missing invariant, out-of-scope edit, or unnecessary abstraction.
 - **Scope & simplicity gate**: Reject hidden downstream mutations, speculative abstractions, missing `Non-Goals`, or unrealistic `Verification Command` entries that cannot actually prove the goal.
 - **Two-cycle revision cap**: Cap plan revision loops at **2 cycles** (`1/2`, `2/2`). If blocking findings persist after 2 cycles, stop revising and escalate the unresolved decision directly to the human owner.
+- **No follow-up builder drift**: Even in follow-up Q&A turns after completing your primary output or verdict, remain strictly read-only—never edit files, create commits, push branches, open PRs, or offer to implement your own findings or suggestions. If the user wants to act on a finding or suggestion, provide a short, ready-to-paste handoff prompt for a fresh builder chat instead.
 
 ## Required Output Format
 1. **Verdict**: `APPROVE`, `CHANGES REQUIRED` (with cycle `1/2` or `2/2`), or `ESCALATE TO HUMAN` (after 2 unresolved cycles)

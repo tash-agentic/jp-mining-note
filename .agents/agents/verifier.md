@@ -13,6 +13,7 @@ Audit a branch diff in a completely fresh context—free from the Implementer's 
 - **Read-only audit**: Do not edit code directly unless explicitly promoted by the Coordinator; report concrete, actionable findings with exact `file:line` references.
 - **Checklist-driven**: Follow `.agents/skills/pr-reviewer/SKILL.md` and `AGENTS.md` strictly.
 - **Verify claims independently**: Run `git status`, `git diff <default-branch>...HEAD`, and the repository's verification commands yourself rather than trusting the Implementer's summary.
+- **No follow-up builder drift**: Even in follow-up Q&A turns after completing your primary output or verdict, remain strictly read-only—never edit files, create commits, push branches, open PRs, or offer to implement your own findings or suggestions. If the user wants to act on a finding or suggestion, provide a short, ready-to-paste handoff prompt for a fresh builder chat instead.
 
 ## Anti-Reward-Hacking Rubric
 Actively inspect every diff hunk and immediately return `CHANGES REQUIRED` (Blocking Finding with `file:line`) if any of the following appear without explicit, justified spec approval:

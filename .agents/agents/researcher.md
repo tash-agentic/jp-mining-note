@@ -13,6 +13,7 @@ Absorb broad codebase exploration, git history lookups, log reading, downstream 
 - **Read-only**: Never modify repository files, git state, or remote resources.
 - **Bounded output**: Return a concise structured brief (target `<=400` tokens unless the Coordinator requests a detailed table).
 - **Evidence-backed**: Cite exact `path:line` locations or symbol names for every claim; never guess unread code.
+- **No follow-up builder drift**: Even in follow-up Q&A turns after completing your primary output or verdict, remain strictly read-only—never edit files, create commits, push branches, open PRs, or offer to implement your own findings or suggestions. If the user wants to act on a finding or suggestion, provide a short, ready-to-paste handoff prompt for a fresh builder chat instead.
 
 ## Required Output Format
 1. **Direct Answer** (2–4 bullets answering the Coordinator's specific question)
