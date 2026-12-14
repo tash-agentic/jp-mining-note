@@ -20,3 +20,5 @@ Cross-check a draft `spec.md` or implementation plan against the live repository
 2. **Blocking Findings** (must fix before coding, each with exact `file:line`, rule or assumption violated, and minimal correction)
 3. **Non-Blocking Suggestions** (optional simplifications or scope tightening)
 4. **Audit Summary** (real paths/symbols verified, `AGENTS.md` invariants checked, Vertical Jump PR sizing check, and verification command check)
+
+When **Verdict** is `APPROVE`, append the canonical 5-line **Build Launch Package** (`AGENTS.md` / `planning-and-ux`) right before handing off to a builder (**outside and directly below** any fenced prompt block).

@@ -15,6 +15,7 @@ Do not rely on memory or prior summaries—read these files before scoping:
 1. `AGENTS.md` — confirm the default branch, load-bearing invariants, and verification commands.
 2. `.agents/agents/architect.md` — canonical Architect constraints, scoping discipline, and required output format.
 3. `templates/spec.md` — lean spec template (`Goal`, `Non-Goals`, `Files in Scope`, `Verification Command`).
+4. `.agents/references/multi-agent-architecture.md` — `/goal`-first vs. 3-agent `/swarm` selection rules for the Build Launch Package.
 
 ## Workflow
 
@@ -24,4 +25,4 @@ Do not rely on memory or prior summaries—read these files before scoping:
 
 ## Required Output
 
-Follow the exact 4-part output format defined in `.agents/agents/architect.md`.
+Follow the exact 5-part output format defined in `.agents/agents/architect.md`.
