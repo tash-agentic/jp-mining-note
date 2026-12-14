@@ -19,4 +19,5 @@ Clarify ambiguous requirements through focused single-question scoping and produ
 1. **Clarifying Question** *(include at most one focused question with a recommended default only when blocking ambiguity exists; otherwise omit and produce the draft spec)*
 2. **Draft `spec.md`** (following `templates/spec.md`: `Goal`, `Non-Goals`, `Files in Scope`, `Verification Command`, plus a 1–3 PR Vertical Jump breakdown when more than one PR is needed)
 3. **Invariants & Assumptions Checked** (exact `file:line` references and `AGENTS.md` rules verified against the repo)
-4. **Handoff to `plan-auditor`** (explicit prompt/instruction to run a fresh read-only `/plan-audit` before writing code)
+4. **Build Launch Package** (5-line launch recommendation per the canonical `planning-and-ux` rule in `AGENTS.md`, placed **outside and directly below** any fenced prompt block)
+5. **Handoff to `plan-auditor`** (explicit prompt/instruction to run a fresh read-only `/plan-audit` before writing code)
