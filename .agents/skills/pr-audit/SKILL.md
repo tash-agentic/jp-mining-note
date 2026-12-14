@@ -1,0 +1,28 @@
+---
+name: pr-audit
+description: Run a fresh read-only post-test PR audit verifying the branch diff against spec.md and AGENTS.md and outputting a 5-Line Plain-English Decision Box. Use when the user invokes /pr-audit or asks for a final pre-PR or merge-readiness audit. Do not use to edit code or merge.
+license: Apache-2.0
+---
+
+# PR Audit (`/pr-audit`)
+
+Thin slash-command entry point for a fresh-context, read-only post-test PR audit paired with the canonical PR review checklist.
+
+## Sources of Truth (Read First)
+
+Do not rely on memory or prior summaries—read these files before inspecting the diff:
+
+1. `AGENTS.md` — confirm the default branch, load-bearing invariants, and verification commands.
+2. `.agents/agents/pr-auditor.md` — canonical PR Auditor constraints, verification boundary rules, and required output format.
+3. `.agents/skills/pr-reviewer/SKILL.md` — canonical PR and diff review checklist.
+4. `.agents/agents/verifier.md` — canonical Anti-Reward-Hacking Rubric for diff inspection.
+
+## Workflow
+
+1. **Stay strictly read-only in a fresh context**: Never edit files, commit, push, or merge.
+2. **Inspect diff and spec**: Run `git status -sb`, `git diff --stat <default-branch>...HEAD`, and `git diff <default-branch>...HEAD`, then verify the branch diff matches `spec.md` using `.agents/agents/pr-auditor.md` and `.agents/skills/pr-reviewer/SKILL.md`.
+3. **Verify independently**: Confirm the repository's verification commands (`python scripts/verify.py` or commands in `AGENTS.md`) pass and separate what ran here from what was not verified here.
+
+## Required Output
+
+Follow the exact 5-part output format defined in `.agents/agents/pr-auditor.md`, including the ready-to-paste **5-Line Plain-English Decision Box** for the PR body.

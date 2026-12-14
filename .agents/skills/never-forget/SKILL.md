@@ -27,7 +27,7 @@ Route every rule to the narrowest scope where it applies—**never sync universa
    - **Global Personal Skills (`~/.gemini/config/skills/<name>/`)**: Cross-repo personal authoring workflows (e.g., `create-skill`) copied as real files (never symlinks).
 2. **Tier B — Pack (`registry/packs.yaml` + `standards/` in `control-center`) — shared rules for one repository archetype**
    - *Use when*: A rule, guardrail fragment, workflow template, or PR checklist applies to one archetype (`anki-addon`, `custom-fork`, `personal-app`, `business-ops`) rather than every repo or a single repo.
-   - *Target*: Update `registry/packs.yaml`, `standards/fragments/<pack>.md`, or `templates/repo-base/` in `control-center` so only repositories in that pack receive it (e.g., `custom-fork` stays ultra-light `minimal`; `business-ops` gets `--dry-run` defaults, free `gitleaks` CI, spend caps, zero auto-merge, and Grok zero code-write boundaries).
+   - *Target*: Update `registry/packs.yaml`, `standards/fragments/<pack>.md`, or `templates/repo-base/` in `control-center` so only repositories in that pack receive it (e.g., `custom-fork` stays ultra-light `minimal`; `business-ops` gets `--dry-run` defaults, free `gitleaks` CI, spend caps, and zero auto-merge).
 3. **Tier C — Repo-Local (`tests/`, `AGENTS.md`, `.agents/references/`) — unique to a single project**
    - *Use ONLY when*: The rule is specific to one repository's architecture, commands, invariants, or domain (classify using Step 3 below).
 

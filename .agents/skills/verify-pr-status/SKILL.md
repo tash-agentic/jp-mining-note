@@ -27,14 +27,14 @@ Queries `state`, `isDraft`, `mergedAt`, `mergeCommit`, and (for open PRs) live A
 - **Cloud Linux / macOS**:
   ```bash
   # Check specific PRs across one or multiple repos
-  python3 <skill-dir>/scripts/check_pr_status.py 12 tashhhhhh/Grok-Agent-Center#1 --json
+  python3 <skill-dir>/scripts/check_pr_status.py 12 tash-agentic/Grok-Agent-Center#1 --json
 
   # List all currently open PRs in the current repo (or pass --repo owner/repo)
   python3 <skill-dir>/scripts/check_pr_status.py --open --json
   ```
 - **Windows PowerShell**:
   ```powershell
-  python <skill-dir>\scripts\check_pr_status.py 12 tashhhhhh/Grok-Agent-Center#1 --json
+  python <skill-dir>\scripts\check_pr_status.py 12 tash-agentic/Grok-Agent-Center#1 --json
   python <skill-dir>\scripts\check_pr_status.py --open --json
   ```
 

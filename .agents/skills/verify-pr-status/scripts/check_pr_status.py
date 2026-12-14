@@ -246,8 +246,8 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "Examples:\n"
-            "  python3 scripts/check_pr_status.py 12 tashhhhhh/Grok-Agent-Center#1 --json\n"
-            "  python3 scripts/check_pr_status.py --open --repo tashhhhhh/control-center"
+            "  python3 scripts/check_pr_status.py 12 tash-agentic/Grok-Agent-Center#1 --json\n"
+            "  python3 scripts/check_pr_status.py --open --repo tash-agentic/control-center"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
