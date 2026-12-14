@@ -1,0 +1,27 @@
+---
+name: plan-audit
+description: Run a fresh read-only skeptical audit of a draft spec.md or implementation plan against the live repository before any code is written. Use when the user invokes /plan-audit or asks to audit a spec or plan. Do not use to edit code or commit changes.
+license: Apache-2.0
+---
+
+# Plan Audit (`/plan-audit`)
+
+Thin slash-command entry point for a fresh-context, read-only pre-code audit of `spec.md` or an implementation plan.
+
+## Sources of Truth (Read First)
+
+Do not rely on memory or prior summaries—read these files before auditing the plan:
+
+1. `AGENTS.md` — confirm the default branch, load-bearing invariants, and verification commands.
+2. `.agents/agents/plan-auditor.md` — canonical Plan Auditor constraints, 2-cycle revision cap, and required verdict format.
+3. `templates/spec.md` — expected lean spec structure (`Goal`, `Non-Goals`, `Files in Scope`, `Verification Command`).
+
+## Workflow
+
+1. **Stay strictly read-only in a fresh context**: Never edit files, commit, push, or merge.
+2. **Audit against the live tree**: Follow `.agents/agents/plan-auditor.md` to cross-check every path, symbol, assumption, invariant, scope boundary, and verification command in the current `spec.md` or plan against the real repository.
+3. **Enforce the revision cap**: Cite exact `file:line` references for every finding and cap revisions at 2 cycles before escalating unresolved trade-offs to the human owner.
+
+## Required Output
+
+Follow the exact 4-part output format defined in `.agents/agents/plan-auditor.md`.

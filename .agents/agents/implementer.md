@@ -1,3 +1,9 @@
+---
+name: implementer
+description: Scoped builder agent that implements one bounded change slice within assigned file ownership boundaries and verifies it with the repository's documented build and test commands.
+subagent: true
+---
+
 # Role: Implementer (Scoped Worker)
 
 ## Purpose
