@@ -25,4 +25,4 @@ Do not rely on memory or prior summaries—read these files before inspecting th
 
 ## Required Output
 
-Follow the exact 5-part output format defined in `.agents/agents/pr-auditor.md`, including the ready-to-paste **5-Line Plain-English Decision Box** for the PR body.
+Follow the exact output format defined in `.agents/agents/pr-auditor.md`, including the single decisive **`Recommendation:`** line and the ready-to-paste **5-Line Plain-English Decision Box** for the PR body.

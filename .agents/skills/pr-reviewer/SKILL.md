@@ -34,14 +34,18 @@ Check every item explicitly and cite `file:line` for any violation:
 5. **Diff cleanliness & portability**:
    - No accidental untracked artifacts, generated snapshots, or symlinks that break Windows checkouts.
    - If the repo maintains canonical/mirror pairs (such as `standards/` and `.agents/`), confirm parity holds.
-6. **Honest verification & merge discipline**:
+6. **Honest verification, merge discipline & merge-vs-verify recommendation**:
    - PR description separates what ran and passed here from what was not verified (other OSes, target devices, live external APIs).
    - Never merge into `<default-branch>` without explicit user approval; use `--no-ff` merge commit conventions when merging.
+   - Classify the PR into **strictly one** decisive recommendation plus a 1-line why:
+     - **`Ready to merge (skip extra verification)`** — ONLY when all 3 hold: (1) diff touches only low-risk non-runtime files (Markdown docs, skills, `README.md`, comments, or adding a simple test check—no runtime code, hooks, `.github/workflows/`, or dependencies); (2) local checks (`scripts/verify.py` / repo tests) and GitHub CI are already green on the final commit; (3) no edits occurred after the last passing check and no unverified device/OS behavior is involved.
+     - **`Verify before merging`** (`Run /verifier` or `Test manually on <target>`) — whenever ANY of these hold: (1) touches runtime code (`src/`, `tools/`, add-on JS/HTML/SCSS/Python), CLI/sync logic, auto-merge gates, hooks, `.github/workflows/`, or dependencies; (2) spans multiple modules/subsystems or fixes a tricky bug/edge case; (3) any commit happened after the last test run, CI is not green yet, or behavior depends on an environment unavailable here (e.g., Windows PowerShell, Desktop Anki, Kioku).
 
 ## Step 3: Report Verdict
 
 Return:
 - **Verdict**: `APPROVE` or `CHANGES REQUIRED`
+- **Recommendation**: strictly one of `Recommendation: Ready to merge (skip extra verification) — <1-line why>` or `Recommendation: Verify before merging (Run /verifier | Test manually on <target>) — <1-line why>`
 - **Blocking Findings**: bullet list (`file:line` + invariant violated + concrete fix)
 - **Non-Blocking Suggestions**: optional improvements
 - **Verified Checks**: exact commands run and pass counts
