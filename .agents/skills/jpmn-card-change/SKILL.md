@@ -49,4 +49,4 @@ In your summary and PR description:
   ```powershell
   Push-Location tools; ..\.venv\Scripts\python.exe make.py; ..\.venv\Scripts\python.exe install.py --from-build --update; Pop-Location
   ```
-- Wait for explicit user approval before merging to `master` (`git merge --no-ff`, never squash, include `Co-authored-by: tashhhhhh <tashhhhhh@users.noreply.github.com>`).
+- Wait for explicit user approval before merging to `master` (`git merge --no-ff`, never squash, include `Co-authored-by: tash-agentic <tashhhhhh@users.noreply.github.com>`).
