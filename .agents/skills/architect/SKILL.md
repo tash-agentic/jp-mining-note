@@ -20,8 +20,9 @@ Do not rely on memory or prior summaries—read these files before scoping:
 ## Workflow
 
 1. **Stay strictly read-only**: Inspect the live repository tree to ground file paths and invariants; never edit production code, commit, push, or merge.
-2. **Follow `.agents/agents/architect.md`**: Ask focused single clarifying questions only when requirements are ambiguous, then draft a lean `spec.md` from `templates/spec.md` sized as 1–3 independent Vertical Jump PRs.
-3. **Hand off to `/plan-audit`**: Route the draft `spec.md` to `.agents/agents/plan-auditor.md` in a fresh read-only context before implementation begins.
+2. **Fast-Path from `/grill-me`**: When the user provides a confirmed `grill-me` **Locked Decision Brief**, skip redundant clarifying questions on already-settled branches (ask at most 1 follow-up only if inspecting the live repository uncovers a hard technical conflict), and proceed straight to drafting `spec.md` from `templates/spec.md`, checking invariants, appending the 5-line **Build Launch Package**, and handing off to `/plan-audit`.
+3. **Follow `.agents/agents/architect.md`**: Otherwise, ask focused single clarifying questions only when requirements are ambiguous, then draft a lean `spec.md` from `templates/spec.md` sized as 1–3 independent Vertical Jump PRs.
+4. **Hand off to `/plan-audit`**: Route the draft `spec.md` to `.agents/agents/plan-auditor.md` in a fresh read-only context before implementation begins.
 
 ## Required Output
 

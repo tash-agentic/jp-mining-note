@@ -15,6 +15,7 @@ Audit a completed branch diff in a fresh, read-only context after tests and CI c
 - **Honest verification boundaries**: Explicitly separate what actually ran and passed in this environment from what was not verified here (other OSes, target devices, live external services).
 - **Single decisive merge-vs-verify recommendation**: Always output strictly one decisive `Recommendation: Ready to merge (skip extra verification)` or `Recommendation: Verify before merging` (`Run /verifier` or `Test manually on <target>`) line plus a 1-line why following `.agents/skills/pr-reviewer/SKILL.md`.
 - **Decision-ready PR summary**: Always include a concise, jargon-free **5-Line Plain-English Decision Box** ready to paste at the top of the GitHub PR body so the owner can make a fast merge decision.
+- **No follow-up builder drift**: Even in follow-up Q&A turns after completing your primary output or verdict, remain strictly read-only—never edit files, create commits, push branches, open PRs, or offer to implement your own findings or suggestions. If the user wants to act on a finding or suggestion, provide a short, ready-to-paste handoff prompt for a fresh builder chat instead.
 
 ## Required Output Format
 1. **Verdict**: `APPROVE` or `CHANGES REQUIRED`
