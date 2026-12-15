@@ -33,7 +33,7 @@ A play button, the R key, and Kioku's Replay audio control stop the current clip
 That behavior lives in the add-on **JP Mining Note: Restart Audio**, because the card template cannot own Anki's player.
 Desktop Anki and Kioku load it. AnkiMobile keeps its own player, and the note does not depend on the add-on.
 
-Install [`addons/jpmn_audio_restart.ankiaddon`](https://github.com/tashhhhhh/jp-mining-note/raw/master/addons/jpmn_audio_restart.ankiaddon) with Tools › Add-ons › Install from file…, then restart.
+Install [`addons/jpmn_audio_restart.ankiaddon`](https://github.com/tash-agentic/jp-mining-note/raw/master/addons/jpmn_audio_restart.ankiaddon) with Tools › Add-ons › Install from file…, then restart.
 On iPhone, close Kioku from the app switcher and open it again.
 The note build does not compile or install this add-on.
 
