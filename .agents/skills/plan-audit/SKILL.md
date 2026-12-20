@@ -10,17 +10,17 @@ Thin slash-command entry point for a fresh-context, read-only pre-code audit of 
 
 ## Sources of Truth (Read First)
 
-Do not rely on memory or prior summaries—read these files before auditing the plan:
+Do not rely on memory or prior summaries—read the target instructions and role before auditing the plan, then check for the target’s template:
 
 1. `AGENTS.md` — confirm the default branch, load-bearing invariants, and verification commands.
-2. `.agents/agents/plan-auditor.md` — canonical Plan Auditor constraints, 2-cycle revision cap, and required verdict format.
-3. `templates/spec.md` — expected lean spec structure (`Goal`, `Non-Goals`, `Files in Scope`, `Verification Command`).
+2. `.agents/agents/plan-auditor.md` — canonical Plan Auditor constraints, 3-cycle revision cap, and required verdict format.
+3. The target’s spec template (typically `templates/spec.md`). If absent, check the draft against the four inline headings: `Goal`, `Non-Goals`, `Files in Scope`, and `Verification Command`.
 
 ## Workflow
 
 1. **Stay strictly read-only in a fresh context**: Never edit files, commit, push, or merge.
-2. **Audit against the live tree**: Follow `.agents/agents/plan-auditor.md` to cross-check every path, symbol, assumption, invariant, scope boundary, and verification command in the current `spec.md` or plan against the real repository.
-3. **Enforce the revision cap**: Cite exact `file:line` references for every finding and cap revisions at 2 cycles before escalating unresolved trade-offs to the human owner.
+2. **Audit against the live tree**: Confirm the target’s documented verification command and working directory against its current instructions. Check referenced files and prerequisites. Report missing or ambiguous inputs as incomplete verification and do not execute the check as part of planning. Follow `.agents/agents/plan-auditor.md` to cross-check every path, symbol, assumption, invariant, scope boundary, and verification command in the current `spec.md` or plan against the real repository.
+3. **Enforce the revision cap**: Cite exact `file:line` references for every finding and cap revisions at 3 cycles before escalating unresolved trade-offs to the human owner.
 
 ## Required Output
 

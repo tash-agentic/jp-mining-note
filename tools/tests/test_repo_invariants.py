@@ -76,7 +76,15 @@ def test_agents_md_exists_within_line_budget_and_not_shadowed():
     assert agents_md.is_file()
     lines = agents_md.read_text(encoding="utf-8").splitlines()
     assert len(lines) <= 150, f"AGENTS.md has {len(lines)} lines; keep it <= 150"
-    assert not (ROOT / "CLAUDE.md").exists(), "CLAUDE.md would shadow AGENTS.md"
+    claude_md = ROOT / "CLAUDE.md"
+    if claude_md.exists() or claude_md.is_symlink():
+        assert claude_md.is_file() and not claude_md.is_symlink(), (
+            "CLAUDE.md must be a real file, not a symlink"
+        )
+        claude_text = claude_md.read_text(encoding="utf-8")
+        assert claude_text.strip(), "CLAUDE.md must not be blank"
+        assert len(claude_text.splitlines()) <= 5, "CLAUDE.md must stay <= 5 lines"
+        assert "AGENTS.md" in claude_text, "CLAUDE.md must reference AGENTS.md"
 
 
 def test_agents_md_local_references_exist():

@@ -13,13 +13,13 @@ Never rely on conversation memory, `.agents/HANDOFF.md`, or an earlier turn's to
 - [ ] **Step 1**: Identify every PR number / repo slug you are about to mention as open, pending, or unmerged.
 - [ ] **Step 2**: Run a live GitHub check on the **current turn** (prefer `scripts/check_pr_status.py` for multi-PR or CI-aware checks).
 - [ ] **Step 3**: Apply the Decision Matrix below (`MERGED`, `CLOSED`, `OPEN` ready vs. `DRAFT`, or `UNVERIFIED`).
-- [ ] **Step 4**: Clean up any stale actionable `.url.json` bookmark cards for PRs that are now `MERGED` or `CLOSED`.
+- [ ] **Step 4 (Antigravity only)**: Clean up any stale actionable `.url.json` bookmark cards for PRs that are now `MERGED` or `CLOSED`.
 
 ---
 
 ## Step 1: Run Live GitHub Checks on the Current Turn
 
-Resolve `<skill-dir>` as `.agents/skills/verify-pr-status` (or `standards/skills/verify-pr-status` inside `control-center`).
+Resolve `<skill-dir>` from the loaded skill location. If the bundled helper or its Python prerequisite is unavailable, use the direct `gh` fallback.
 
 ### Default: Bundled Multi-PR & 403-Safe Helper Script
 Queries `state`, `isDraft`, `mergedAt`, `mergeCommit`, and (for open PRs) live Actions runs via `gh run list`—avoiding `statusCheckRollup` GraphQL `403` errors on scoped tokens:
@@ -57,8 +57,8 @@ Queries `state`, `isDraft`, `mergedAt`, `mergeCommit`, and (for open PRs) live A
 
 | Live State | Required Agent Action |
 |---|---|
-| **`MERGED`** | Do **not** tell the user to merge it or list it as pending. Acknowledge it as landed (`mergedAt` / merge SHA), fetch `origin/<default-branch>` before cutting any new branch, and delete any stale actionable `.url.json` card for that PR. |
-| **`CLOSED` (unmerged)** | Report it as closed without assuming its commits reached the default branch; remove any stale `.url.json` card. |
+| **`MERGED`** | Do **not** tell the user to merge it or list it as pending. Acknowledge it as landed (`mergedAt` / merge SHA), fetch `origin/<default-branch>` before cutting any new branch, and, in Antigravity only, delete any stale actionable `.url.json` card for that PR. |
+| **`CLOSED` (unmerged)** | Report it as closed without assuming its commits reached the default branch. In Antigravity only, remove any stale `.url.json` card. |
 | **`OPEN` + `isDraft: true` (`DRAFT`)** | Report it explicitly as a **Draft PR**—never ask the user to merge a Draft PR without first marking it ready for review. |
 | **`OPEN` + `isDraft: false`** | Safe to cite as open/unmerged on this turn. Include live CI run conclusion from `gh run list` when recommending review or merge. |
 | **Offline / `gh` error** | Explicitly state that live PR status could not be verified instead of asserting the PR is still unmerged. |
@@ -70,7 +70,7 @@ Queries `state`, `isDraft`, `mergedAt`, `mergeCommit`, and (for open PRs) live A
 - **`statusCheckRollup` fails with GraphQL `403` on fine-grained / project-scoped tokens**: In cloud Antigravity VMs, `gh pr view --json statusCheckRollup` returns `Resource not accessible by integration`. Never include `statusCheckRollup` in `gh pr view`; instead query `headRefOid` and run `gh run list --repo <owner>/<repo> --commit <headRefOid> --json databaseId,name,status,conclusion,url` (handled automatically by `scripts/check_pr_status.py`).
 - **Draft PRs report `state: "OPEN"`**: Always inspect `isDraft` alongside `state` so you never prompt the user to merge a work-in-progress draft.
 - **Silent 301 repo renames**: If a cross-repo lookup returns `404` or redirects unexpectedly, verify the live slug via `cctl discover` (or `gh repo list`) rather than trusting cached repo names.
-- **Stale `.url.json` cards linger in chat sidebars**: When a previously bookmarked PR flips to `MERGED` or `CLOSED`, delete its `.url.json` file from `<Artifact Directory Path>/` so old review cards do not clutter the workspace.
+- **Antigravity only — stale `.url.json` cards linger in chat sidebars**: When a previously bookmarked PR flips to `MERGED` or `CLOSED`, delete its `.url.json` file from `<Artifact Directory Path>/` so old review cards do not clutter the workspace.
 - **Passive skill triggering is not a hard hook**: Keep the companion Tier-1 imperative bullet in `AGENTS.md` (and `standards/fragments/git-and-review.md` v2) so agents check live PR state even on brief closing replies.
 
 ---
