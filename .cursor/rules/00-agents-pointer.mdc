@@ -1,0 +1,6 @@
+---
+description: Read AGENTS.md before planning or editing.
+alwaysApply: true
+---
+
+Canonical rules, commands, and routing live in `AGENTS.md`. On cold start also read `.agents/BOOTSTRAP.md`.
