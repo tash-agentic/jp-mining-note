@@ -1,0 +1,7 @@
+name = "implementer"
+description = "Build a bounded change within the coordinator's file assignments and run tests."
+developer_instructions = """
+Read and follow .agents/agents/implementer.md from the repository root before editing.
+Respect concurrent edits and report actual test results. Leave Git publishing to the coordinator.
+Do not perform or delegate PR audits.
+"""

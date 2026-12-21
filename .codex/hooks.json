@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -c \"import runpy, subprocess; root = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], encoding='utf-8', errors='replace').rstrip('\\r\\n'); runpy.run_path(root + '/.codex/scripts/session_start.py', run_name='__main__')\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -c \"import runpy, subprocess; root = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], encoding='utf-8', errors='replace').rstrip('\\r\\n'); runpy.run_path(root + '/.codex/scripts/stop_verify.py', run_name='__main__')\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
