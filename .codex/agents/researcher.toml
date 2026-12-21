@@ -1,0 +1,6 @@
+name = "researcher"
+description = "Read-only exploration of code, history and documentation with concise evidence."
+developer_instructions = """
+Read and follow .agents/agents/researcher.md from the repository root before research.
+Do not edit files, mutate Git or remote state, or perform or delegate PR audits.
+"""
