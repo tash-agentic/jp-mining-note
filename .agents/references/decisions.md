@@ -20,7 +20,7 @@ Append-only record of settled decisions and rejected approaches. Consult this be
 
 ### ADR-004: Enabling `enable-ankiconnect-features` globally for `.mobile` clients
 - **Status**: Rejected
-- **Why**: AnkiDroid and AnkiMobile do not run AnkiConnect and would hang on startup actions (`customize-open-fields`, `check-duplicate-key`). Keep the narrow `jpmnAnkiConnectReady` probe scoped strictly to `kanji-hover` and `word-indicators`.
+- **Why**: AnkiDroid and AnkiMobile do not run AnkiConnect and would hang on startup actions (`customize-open-fields`; `check-duplicate-key` has since been removed). Keep the narrow `jpmnAnkiConnectReady` probe scoped strictly to `kanji-hover` and `word-indicators`.
 
 ### ADR-005: Forking existing third-party Anki audio add-ons
 - **Status**: Rejected

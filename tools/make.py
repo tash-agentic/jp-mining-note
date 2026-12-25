@@ -272,7 +272,7 @@ class Generator:
                 file.write(result)
 
         elif type == GenerateType.SASS:
-            command = f"{self.sass_path} {input_file} {output_file}"
+            command = f"{self.sass_path} --style=compressed --no-source-map --no-charset {input_file} {output_file}"
             error_code = os.system(command)
             if error_code != 0:
                 print(f"attempted sass command: `{command}`")

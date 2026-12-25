@@ -29,82 +29,8 @@ html {
   font-size: 24px;
 }
 
-.nadeshiko-button {
-  --button-bg: #2A2A2A;
-  --button-bg-hover: #2F2F2F;
-  --button-text: #ffffff;
-  --button-border: #555555;
-  --button-width: 120px;
-  --button-height: 32px;
-  --button-radius: 8px;
-  --icon-size: 22px;
-  --font-size: 14px;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: var(--button-width);
-  height: var(--button-height);
-  border-radius: var(--button-radius);
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-size: var(--font-size);
-  font-family: sans-serif;
-  text-decoration: none;
-  line-height: 1;
-  box-sizing: border-box;
-}
-
-.nadeshiko-button:hover {
-  background: var(--button-bg-hover);
-}
-
-.nadeshiko-icon {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  object-fit: contain;
-}
-
-.jpdb-button {
-  --button-bg: #2A2A2A;
-  --button-bg-hover: #2F2F2F;
-  --button-text: #ffffff;
-  --button-border: #555555;
-  --button-width: 120px;
-  --button-height: 32px;
-  --button-radius: 8px;
-  --icon-size: 22px;
-  --font-size: 14px;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: var(--button-width);
-  height: var(--button-height);
-  border-radius: var(--button-radius);
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-size: var(--font-size);
-  font-family: sans-serif;
-  text-decoration: none;
-  line-height: 1;
-  box-sizing: border-box;
-}
-
-.jpdb-button:hover {
-  background: var(--button-bg-hover);
-}
-
-.jpdb-icon {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  object-fit: contain;
-}
-
+.nadeshiko-button,
+.jpdb-button,
 .jiten-button {
   --button-bg: #2A2A2A;
   --button-bg-hover: #2F2F2F;
@@ -133,10 +59,14 @@ html {
   box-sizing: border-box;
 }
 
+.nadeshiko-button:hover,
+.jpdb-button:hover,
 .jiten-button:hover {
   background: var(--button-bg-hover);
 }
 
+.nadeshiko-icon,
+.jpdb-icon,
 .jiten-icon {
   width: var(--icon-size);
   height: var(--icon-size);

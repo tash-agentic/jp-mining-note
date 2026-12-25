@@ -265,7 +265,7 @@ class NoteUpdater:
         input_path = os.path.join(
             self.input_folder, str(self.note_config("id").item()), CSS_FILENAME
         )
-        with open(input_path, encoding="utf-8") as f:
+        with open(input_path, encoding="utf-8-sig") as f:
             return f.read()
 
     def backup(self):
@@ -433,6 +433,11 @@ def b64_encode(contents):
     return base64.b64encode(contents).decode("utf-8")
 
 
+STATIC_MEDIA_UPDATE_ALLOWLIST = frozenset(
+    {"_nadeshiko.webp", "_jpdb.png", "_jiten.png"}
+)
+
+
 class MediaInstaller:
     """
     updates (and backs up, if specified) arbitrary media files
@@ -452,21 +457,22 @@ class MediaInstaller:
             name=file_name, contents=base64.b64encode(contents).decode("utf-8")
         )
 
-    def backup(self, file_name):
+    def backup(self, file_name, contents_b64=None):
         # attempts to file from anki
-        contents_b64 = invoke("retrieveMediaFile", filename=file_name)
+        if contents_b64 is None:
+            contents_b64 = invoke("retrieveMediaFile", filename=file_name)
         if not contents_b64:
             # file doesn't exist in the first place, nothing to backup
             print(f"No backup is necessary: `{file_name}` doesn't exist")
             return
 
-        contents = base64.b64decode(contents_b64).decode("utf-8")
+        contents = base64.b64decode(contents_b64)
 
         backup_file_path = os.path.join(self.backup_folder, file_name)
         print(f"Backing up `{file_name}` -> `{os.path.relpath(backup_file_path)}` ...")
 
         utils.gen_dirs(backup_file_path)
-        with open(backup_file_path, mode="w", encoding="utf-8") as f:
+        with open(backup_file_path, mode="wb") as f:
             f.write(contents)
 
     def format_media(self, media: MediaFile) -> Dict[str, Any]:
@@ -488,10 +494,22 @@ class MediaInstaller:
 
     def install(self, file_name: str, static=False, backup=False):
         if static:
-            # only adds if the media file doesn't already exist
+            # only adds if the media file doesn't already exist,
+            # except allowlisted lookup icons which update when bytes differ
             if self.media_exists(file_name):
+                if file_name not in STATIC_MEDIA_UPDATE_ALLOWLIST:
+                    return
+                media = self.get_media_file(file_name, static=True)
+                existing_b64 = invoke("retrieveMediaFile", filename=file_name)
+                if existing_b64 and base64.b64decode(existing_b64) == base64.b64decode(
+                    media.contents
+                ):
+                    return
+                if backup and existing_b64:
+                    self.backup(file_name, contents_b64=existing_b64)
+                self.send_media(media)
                 return
-        if backup and self.media_exists(file_name):
+        elif backup and self.media_exists(file_name):
             self.backup(file_name)
 
         media = self.get_media_file(file_name, static=static)
@@ -580,7 +598,7 @@ def main(args=None):
         invoke("importPackage", path=install_path)
 
     media_installer.install_from_list(
-        note_config("media-install", "static").list(), static=True
+        note_config("media-install", "static").list(), static=True, backup=backup
     )
 
     media_installer.install_from_list(

@@ -27,7 +27,7 @@ On-demand technical reference migrated from the original fork handoff. Load this
   - If `enable-ankiconnect-features` is `true`, resolves immediately.
   - If `false` (when AnkiDroid/AnkiMobile set `.mobile`), probes `{"action": "version", "version": 6}` with an `800ms` timeout and caches the promise. Kioku runs AnkiConnect and often omits `.mobile`, so this probe enables related-card lists there while degrading cleanly on AnkiMobile/AnkiDroid.
   - `isMobile()` checks `document.documentElement.classList.contains("mobile")`, not viewport width.
-- **Scoped probe**: Only `kanji-hover` and `word-indicators` use `jpmnAnkiConnectReady`. `src/modules/customize-open-fields/main.js` and `src/modules/check-duplicate-key/main.js` **must** remain behind the raw `enable-ankiconnect-features` option so AnkiMobile/AnkiDroid do not hang.
+- **Scoped probe**: Only `kanji-hover` and `word-indicators` use `jpmnAnkiConnectReady`. `src/modules/customize-open-fields/main.js` **must** remain behind the raw `enable-ankiconnect-features` option so AnkiMobile/AnkiDroid do not hang (`check-duplicate-key` was removed).
 - **Settled match queries** (do not change):
   - Kanji hover: other `Mining Card` notes whose `Word` contains that kanji and whose reading differs.
   - `同` (`same_word_indicator`): same `Word` and same `WordReadingHiragana`.
@@ -89,7 +89,6 @@ On-demand technical reference migrated from the original fork handoff. Load this
 | `src/modules/tooltip-builder/tap.js` | `jpmnUseTapTooltips`, `jpmnPlaceTapTooltip`, `jpmnInstallTapTooltips` |
 | `src/modules/tooltip-builder/main.js` | `buildCardDiv` (skips hover-only pitch when `tap-tooltips` active) |
 | `src/modules/customize-open-fields/main.js` | Raw AnkiConnect gate (intentionally skips probe) |
-| `src/modules/check-duplicate-key/main.js` | Raw AnkiConnect gate (intentionally skips probe) |
 | `src/jp-mining-note/main/front.html`, `src/jp-mining-note/main/js/front.js` | `#pa-silence-audio` handling |
 | `addons/jpmn_audio_restart/__init__.py` | `idle_value`, `backend_is_idle`, `stop_current_if_playing`, `play_clicked`, `rebind_imported`, `_install_replay` |
 | `addons/jpmn_audio_restart.ankiaddon` | Flat zip archive of the add-on |

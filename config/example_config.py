@@ -22,7 +22,7 @@ CONFIG = {
         "keybinds-enabled": True,
 
         # toggles whether the runtime options should be read from a file or not.
-        "hardcoded-runtime-options": False,
+        "hardcoded-runtime-options": True,
 
         # forces the behavior of the cards to act
         # as if the field is filled or not filled
@@ -35,79 +35,8 @@ CONFIG = {
         "external-links-position": "Extra Info",
 
         # Adds an external links section to the "Extra Info" field.
-        # DuckDuckGo bang links are provided as a slightly more future-proof
-        # alternative to raw links, as DDG bangs can be updated by the community
-        # if/when old links break.
-        "external-links": {
-            # Example external link that uses an image: one for light mode, and one for dark mode
-            # If you want to use one image for both themes, just use the same file twice.
-            # NOTE: If you are using custom images, remember to copy/paste them into your media folder
-            #  for them to show!
-            "jpdb.io": {
-                "icon-type": "image",
-                "icon-image-light": "_icon_jpdb_lightmode.png",
-                "icon-image-dark":  "_icon_jpdb_darkmode.png",
-                "url": "https://jpdb.io/search?q={{text:Word}}",
-            },
-
-            "jisho.org": {
-                "icon-type": "image",
-                "icon-image-light": "_icon_jisho_lightmode.png",
-                "icon-image-dark":  "_icon_jisho_darkmode.png",
-                "url": "https://jisho.org/search/{{Word}}",
-                #"url": "https://duckduckgo.com/?t=ffab&q=%21jisho+{{Word}}",
-            },
-
-            "image_search": {
-                "icon-type": "image",
-                "icon-image-light": "_icon_image_black.svg",
-                "icon-image-dark":  "_icon_image_white.svg",
-                "url": "https://www.google.co.jp/search?q={{text:Word}}&tbm=isch",
-                # regular search on google.com
-                #"url": "https://www.google.com/search?q={{text:Word}}&tbm=isch",
-                #"url": "https://duckduckgo.com/?t=ffab&q=%21gi+{{Word}}",
-                "hover-display": "google.co.jp (Image search)",
-            },
-
-            # Example external link that uses text instead of an image.
-            # Notice that that icon-type is "text" instead of "image".
-            #"yourei.jp": {
-            #    "icon-type": "text",
-            #    "icon-text": "用",
-            #    "url": "http://yourei.jp/{{text:Word}}",
-            #    #"url": "https://duckduckgo.com/?t=ffab&q=%21yourei+{{Word}}",
-            #    #"hover-display": "用例",
-            #},
-
-            #"fuseji.net": {
-            #    "icon-type": "text",
-            #    "icon-text": "伏",
-            #    "url": "http://fuseji.net/{{text:Word}}",
-            #    #"hover-display": "伏せ字",
-            #},
-
-            #"zokugo-dict.com": {
-            #    "icon-type": "text",
-            #    "icon-text": "俗",
-            #    "url": "http://search.zokugo-dict.com/search.cgi?charset=utf&q={{text:Word}}",
-            #    #"hover-display": "日本語俗語辞書",
-            #},
-
-            #"sakura-paris.org/dict": {
-            #    "icon-type": "text",
-            #    "icon-text": "広辞苑",
-            #    "url": "https://sakura-paris.org/dict/%E5%BA%83%E8%BE%9E%E8%8B%91/prefix/{{text:Word}}",
-            #    #"hover-display": "広辞苑無料検索",
-            #},
-
-            #"kotobank.jp": {
-            #    "icon-type": "text",
-            #    "icon-text": "コ",
-            #    "url": "https://kotobank.jp/gs/?q={{text:Word}}",
-            #    #"url": "https://duckduckgo.com/?t=ffab&q=%21kotobank+{{Word}}",
-            #    #"hover-display": "コトバンク",
-            #},
-        },
+        # Disabled to cut Extra Info external-link markup and unused _icon_* media.
+        "external-links": {},
 
 
         # Option to have custom CSS.
@@ -143,7 +72,6 @@ CONFIG = {
             "word-indicators",
             "info-circle-utils",
             "fix-ruby-positioning",
-            "check-duplicate-key",
         ],
 
     },
