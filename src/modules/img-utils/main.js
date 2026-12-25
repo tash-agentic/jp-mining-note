@@ -17,9 +17,6 @@ const JPMNImgUtils = (() => {
   const dhRight = document.getElementById("dh_right");
   const dhImgContainer = document.getElementById("dh_img_container");
 
-  // adjusts height even if it's tablet mode because the picture can be tall and skinny
-  const ADJUST_HEIGHT = (VW > 620);
-
   const imgClickClassName = "dh-right__img-container--clickable";
 
   let modalCloseTimer = null;
@@ -91,8 +88,9 @@ const JPMNImgUtils = (() => {
         const image = imgList[0];
         image.classList.add("dh-right__img");
 
-        // only read offsetHeight when an image is actually rendered
-        if (ADJUST_HEIGHT && dhLeft !== null) {
+        // only read viewport width and offsetHeight when an image is actually rendered
+        // adjusts height even if it's tablet mode because the picture can be tall and skinny
+        if (dhLeft !== null && jpmnViewportWidth() > 620) {
           const heightLeft = dhLeft.offsetHeight;
           if (dhRight !== null) {
             dhRight.style.maxHeight = heightLeft + "px";

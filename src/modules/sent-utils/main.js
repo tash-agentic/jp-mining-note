@@ -19,7 +19,8 @@ const JPMNSentUtils = (() => {
     }
 
     // ASSUMPTION: all sentence elements are formatted as [quote, sentence, quote]
-    let result = sentEle.children[1].innerHTML;
+    const origHTML = sentEle.children[1].innerHTML;
+    let result = origHTML;
 
     // removes leading and trailing white space (equiv. of strip() in python)
     result = result.trim();
@@ -163,7 +164,9 @@ const JPMNSentUtils = (() => {
     /// {% endcall %}
     /// {% endif %}
 
-    sentEle.children[1].innerHTML = result;
+    if (result !== origHTML) {
+      sentEle.children[1].innerHTML = result;
+    }
 
   }
 

@@ -35,7 +35,7 @@ On-demand technical reference migrated from the original fork handoff. Load this
   - `読` (`same_reading_indicator`): different `Word`, same `WordReadingHiragana`.
   - Card type string is hard-coded `'Mining Card'`; limits stay `2` oldest reviewed, `2` newest reviewed, `2` new; list rendering must not depend on `guiBrowse`.
 - **Tap tooltips (`src/modules/tooltip-builder/tap.js`)**:
-  - `jpmnUseTapTooltips()` is true when `isMobile()`, `(hover: none)`, or `(max-width: 850px)`. Kanji hover mode 1 searches immediately rather than waiting for `mouseover`, and pitch inside lists displays without a second hover. Wide desktop windows keep hover.
+  - `jpmnUseTapTooltips()` is true when `isMobile()`, `(hover: none)`, or `(max-width: 850px)`. Kanji hover mode 1 auto-fires only on touch/mobile (`isMobile()` or `(hover: none)`); narrow desktop windows (`<=850px` with hover) keep mode 1 deferral with first-click forwarding on `#dh_reading` under `.tap-tooltips`, and pitch inside lists displays without a second hover. Wide desktop windows keep hover.
   - `jpmnPlaceTapTooltip` clamps panels into the viewport via `translateX` / `translateY`. `.tap-tooltips` rules must set the wrapper background to transparent (overriding the 620px `#FF0000` debug hover-bridge color) and `.hover-tooltip` to `width: 100%`, placed outside the 620px media query so specificity wins.
   - Normalize non-`Element` click targets (text nodes) via `parentElement` so the click handler never throws and leaves panels stuck open.
 

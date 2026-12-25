@@ -7,10 +7,10 @@ if ({{ utils.opt("modules", "img-utils", "enabled") }}) {
   const dhImgContainer = document.getElementById("dh_img_container");
   let somethingDisplayed = dhImgContainer.innerHTML.length > 0;
 
-  const ADJUST_HEIGHT = (VW > 850);
   let HEIGHT_LEFT = 0;
 
   if (somethingDisplayed) {
+    const ADJUST_HEIGHT = (jpmnViewportWidth() > 850);
     const dhLeft = document.getElementById("dh_left");
 
     if (ADJUST_HEIGHT) {

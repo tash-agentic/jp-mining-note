@@ -9,6 +9,7 @@
 {% set MOD.id = "anki-connect-actions" %}
 
 {# interface for modules that change javascript #}
+{# globals persists probe/cache state and resets card epoch and active requests across flips #}
 {% set MOD.js = JavascriptContainer(MOD.id) %}
 {{ MOD.js.globals.set_all(js.globals) }}
 {{ MOD.js.functions.set_back(js.functions) }}
