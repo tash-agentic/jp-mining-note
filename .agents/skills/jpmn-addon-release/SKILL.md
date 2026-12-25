@@ -11,9 +11,9 @@ Use this skill whenever editing `addons/jpmn_audio_restart/` or rebuilding `addo
 
 Read Section 4 of `.agents/references/architecture-invariants.md` before changing playback logic:
 - **Single module**: Keep all add-on Python code in `addons/jpmn_audio_restart/__init__.py` (Anki loads add-on directories as top-level modules; relative imports can fail).
-- **Rebind imported callables**: Patch `AVPlayer._stop_if_playing` and wrap both `aqt.sound.play_clicked_audio` and `aqt.reviewer.replay_audio`, then call `rebind_imported` across `sys.modules` so reviewer, previewer, and card layout get the wrapper.
+- **Rebind imported callables**: Patch `AVPlayer._stop_if_playing` and `AVPlayer.clear_queue_and_maybe_interrupt`, wrap `AVPlayer.play_tags`, `aqt.sound.play_clicked_audio`, and `aqt.reviewer.replay_audio` with target-based `_jpmn_audio_restart_wrapped` guards, call `rebind_imported` across `sys.modules`, and register `reviewer_did_answer_card` / `reviewer_will_end` deduplicated via `hook._hooks` (`_jpmn_audio_restart_hook`) — never iterate `aqt.gui_hooks` objects directly.
 - **Strict idle handling**: `idle_value()` must only accept `True`, `1`, `"yes"`, `"true"`, `"1"` (never `bool("no")`). When `backend_is_idle(current)` is true, clear `_on_done` and invoke it once **without** also calling `current.stop()`.
-- **Scoped interruption**: Set `interrupt_current_audio = True` only inside `try`/`finally` for manual presses and replays so card-flip autoplay still respects Anki's setting.
+- **Scoped interruption & transition cutoff**: Manual presses and replays keep `play_clicked` (`interrupt_current_audio = True` inside `try`/`finally`), while card transitions unconditionally call `stop_and_clear()` (clearing `_enqueued` first, then `stop_current_if_playing()`). Guard in-flight stops with module-level `_stopping_on_done` (never attach persistent attributes to singleton `current_player` / `MpvManager`) and roll back on `stop()` errors to prevent ADR-007 stale `idle-active` races.
 - **No template coupling**: Never touch `#pa-silence-audio` / `PASilence` and never make card templates depend on this add-on (AnkiMobile does not load `addons21` Python).
 
 ## 2. Rebuild the Flat `.ankiaddon` Package

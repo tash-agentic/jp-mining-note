@@ -42,10 +42,10 @@ On-demand technical reference migrated from the original fork handoff. Load this
 ## 4. Audio Restart Add-on (`addons/jpmn_audio_restart/`)
 
 - `{{WordAudio}}` and `{{SentenceAudio}}` compile to Anki replay buttons; filenames are stripped before the webview sees the card, and `pycmd('play:a:N')` invokes `play_clicked_audio`. Card JS cannot play files directly.
-- `__init__.py` patches `AVPlayer._stop_if_playing` and wraps both `aqt.sound.play_clicked_audio` and `aqt.reviewer.replay_audio`.
+- `__init__.py` patches `AVPlayer._stop_if_playing` and `AVPlayer.clear_queue_and_maybe_interrupt`, wraps `AVPlayer.play_tags`, `aqt.sound.play_clicked_audio`, and `aqt.reviewer.replay_audio` (target-guarded with `_jpmn_audio_restart_wrapped`), and registers `reviewer_did_answer_card` and `reviewer_will_end` via non-iterable `hook._hooks` idempotency (`_jpmn_audio_restart_hook`).
 - Because reviewer, previewer, and card layout import `play_clicked_audio` / `replay_audio` by name at import time, `rebind_imported` walks `sys.modules` to rebind all references.
 - Keep the add-on as a single `__init__.py` (Anki loads the folder as a top-level module; relative imports can fail).
-- `interrupt_current_audio` is forced `True` only during a manual press or replay and restored in `finally`, so card-flip autoplay still respects Anki's setting.
+- Manual presses and replays keep `play_clicked` (forcing `interrupt_current_audio = True` inside `try`/`finally`). Card transitions (`AVPlayer.play_tags`, `clear_queue_and_maybe_interrupt`, `reviewer_did_answer_card`, `reviewer_will_end`) unconditionally call `stop_and_clear()`, which clears `_enqueued` first and delegates to `stop_current_if_playing()` using a module-level in-flight `_stopping_on_done` guard (no persistent attributes on singleton `MpvManager`) to prevent ADR-007 stale `idle-active` races.
 - `stop_current_if_playing`: if `mpv` is already idle, sending `stop` does not emit a new idle event and `current_player` stays stuck forever. When idle, clear `_on_done` and call it once **without** also calling `stop()`. `idle_value()` strictly accepts `True`, `1`, `"yes"`, `"true"`, `"1"` (never raw `bool("no")`).
 - Wrapping `replay_audio` covers `R`, `F5`, and Kioku's Gamepad `replay` action (`Reviewer.replayAudio`).
 - Leave `#pa-silence-audio` / `PASilence` (`_silence.wav`) in `src/jp-mining-note/main/front.html` and `src/jp-mining-note/main/js/front.js` untouched.
@@ -90,7 +90,7 @@ On-demand technical reference migrated from the original fork handoff. Load this
 | `src/modules/tooltip-builder/main.js` | `buildCardDiv` (skips hover-only pitch when `tap-tooltips` active) |
 | `src/modules/customize-open-fields/main.js` | Raw AnkiConnect gate (intentionally skips probe) |
 | `src/jp-mining-note/main/front.html`, `src/jp-mining-note/main/js/front.js` | `#pa-silence-audio` handling |
-| `addons/jpmn_audio_restart/__init__.py` | `idle_value`, `backend_is_idle`, `stop_current_if_playing`, `play_clicked`, `rebind_imported`, `_install_replay` |
+| `addons/jpmn_audio_restart/__init__.py` | `idle_value`, `backend_is_idle`, `stop_current_if_playing`, `stop_and_clear`, `play_clicked`, `rebind_imported`, `_install_replay`, `_install_transition_stop` |
 | `addons/jpmn_audio_restart.ankiaddon` | Flat zip archive of the add-on |
 | `tools/tests/test_audio_restart.py` | Player queue state machine & `.ankiaddon` zip byte verification |
 | `tools/tests/test_jiten_button.py` | Button order, label, URL, `_jiten.png` sync |
