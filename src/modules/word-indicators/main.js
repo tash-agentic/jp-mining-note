@@ -1,7 +1,6 @@
 /// {% set globals %}
 
-//var sameReadingCardCache = nullish(sameReadingCardCache, {});
-var similarWordsCardCache = nullish(similarWordsCardCache, {});
+var similarWordsCardCache = (typeof similarWordsCardCache !== "undefined" && similarWordsCardCache instanceof Map) ? similarWordsCardCache : new Map();
 
 /// {% endset %}
 
@@ -148,25 +147,7 @@ const JPMNSameReadingIndicator = (() => {
       }
     }
 
-    async displayIndicatorIfExists(nonNewCardIds, newCardIds, indicatorInfo) {
-      if (nonNewCardIds.length === 0 && newCardIds.length === 0) {
-        return;
-      }
-      logger.debug(`Same ${indicatorInfo.label} found. Creating indicator...`)
-
-      const nonNewCardInfo = await this.ankiConnectHelper.cardsInfo(nonNewCardIds);
-      const newCardInfo = await this.ankiConnectHelper.cardsInfo(newCardIds);
-      const indicatorStr = this.buildString(nonNewCardInfo, newCardInfo);
-
-      //sameReadingCardCache[key] = indicatorStr;
-      similarWordsCardCache[key][indicatorInfo.label] = indicatorStr;
-
-      return this.displayIndicator(indicatorStr, indicatorInfo);
-    }
-
-    async displayIndicator(indicatorStr, indicatorInfo) {
-
-      const isNew = await this.ankiConnectHelper.cardIsNew();
+    renderIndicator(indicatorStr, indicatorInfo, isNew) {
       indicatorInfo.indicatorTooltipDiv.innerHTML = indicatorStr;
       if (isNew) {
         indicatorInfo.indicatorDiv.classList.add(indicatorNewClass);
@@ -183,88 +164,132 @@ const JPMNSameReadingIndicator = (() => {
       }
       enabled = true;
 
-      if (key in similarWordsCardCache) {
+      if (similarWordsCardCache.has(key)) {
         logger.debug("Card was cached");
-        const indicatorCache = similarWordsCardCache[key];
-
-        let promises = []
+        const indicatorCache = jpmnCacheGet(similarWordsCardCache, key);
+        const toRender = [];
 
         for (let i = 0; i < this.indicatorsArray.length; i++) {
           const indicatorInfo = this.indicatorsArray[i];
           const indicatorStr = indicatorCache[indicatorInfo.label];
-          if (indicatorStr.length !== 0) {
-            promises.push(this.displayIndicator(indicatorStr, indicatorInfo));
-            //this.displayIndicator(indicatorStr, indicatorInfo);
+          if (indicatorStr && indicatorStr.length !== 0) {
+            toRender.push([indicatorStr, indicatorInfo]);
           }
         }
 
-        Promise.all(promises).then((values) => {
-          this.addBrowseOnClick();
-        });
-
+        if (toRender.length > 0) {
+          this.ankiConnectHelper.cardIsNew().then((isNew) => {
+            if (this.ankiConnectHelper.isStale()) {
+              return;
+            }
+            for (const [indicatorStr, indicatorInfo] of toRender) {
+              this.renderIndicator(indicatorStr, indicatorInfo, isNew);
+            }
+            this.addBrowseOnClick();
+          }).catch((err) => {
+            if (jpmnIsAbortError(err)) {
+              return;
+            }
+            throw err;
+          });
+        }
       } else if (delay === 0) {
         this.run();
       } else {
-        setTimeout(() => {
+        jpmnSetCardTimeout(() => {
           this.run();
-        }, delay);
+        }, delay, this.ankiConnectHelper.cardEpoch);
       }
-
-      //if (delay === 0) {
-      //  this.run();
-      //} else {
-      //  setTimeout(() => {
-      //    this.run();
-      //  }, delay);
-      //}
-
-    }
-
-
-    async runOnIndicator(indicatorInfo) {
-      let keySentQuery = this.ankiConnectHelper.getKeySentQuery();
-
-      let nonNewQuery = `-(${keySentQuery}) ${indicatorInfo.nonNewQuery}`;
-      let newQuery = `-(${keySentQuery}) ${indicatorInfo.newQuery}`;
-
-      let cardIdsNonNew = await this.ankiConnectHelper.query(nonNewQuery);
-      let cardIdsNew = await this.ankiConnectHelper.query(newQuery);
-      cardIdsNonNew.sort();
-      cardIdsNew.sort();
-
-      const maxNonNewOldest = {{ utils.opt("modules", "word-indicators", "max-non-new-oldest") }};
-      const maxNonNewLatest = {{ utils.opt("modules", "word-indicators", "max-non-new-latest") }};
-      const maxNewLatest = {{ utils.opt("modules", "word-indicators", "max-new-latest") }};
-
-      let [cardIdsNonNewFiltered, cardIdsNewFiltered] = this.ankiConnectHelper.filterCards(
-          cardIdsNonNew, cardIdsNew,
-          maxNonNewOldest, maxNonNewLatest, maxNewLatest
-      );
-
-      if (!(key in similarWordsCardCache)) {
-        similarWordsCardCache[key] = new IndicatorCache();
-      }
-      return this.displayIndicatorIfExists(cardIdsNonNewFiltered, cardIdsNewFiltered, indicatorInfo);
     }
 
     async run() {
-
       {% if "time-performance" in modules.keys() %}
       let tpID = "async word-indicators";
       TIME_PERFORMANCE.start(tpID);
       {% endif %}
 
-      for (const indicatorInfo of this.indicatorsArray) {
-        await this.runOnIndicator(indicatorInfo);
+      try {
+        if (this.ankiConnectHelper.isStale()) {
+          return;
+        }
+
+        const keySentQuery = this.ankiConnectHelper.getKeySentQuery();
+        const queries = [];
+        for (const indicatorInfo of this.indicatorsArray) {
+          queries.push(`-(${keySentQuery}) ${indicatorInfo.nonNewQuery}`);
+          queries.push(`-(${keySentQuery}) ${indicatorInfo.newQuery}`);
+        }
+
+        const queryResults = await this.ankiConnectHelper.queryMany(queries);
+        if (this.ankiConnectHelper.isStale()) {
+          return;
+        }
+
+        const maxNonNewOldest = {{ utils.opt("modules", "word-indicators", "max-non-new-oldest") }};
+        const maxNonNewLatest = {{ utils.opt("modules", "word-indicators", "max-non-new-latest") }};
+        const maxNewLatest = {{ utils.opt("modules", "word-indicators", "max-new-latest") }};
+
+        const idListsToFetch = [];
+        const hasMatches = [];
+        let anyMatches = false;
+
+        for (let i = 0; i < this.indicatorsArray.length; i++) {
+          const cardIdsNonNew = Array.from(queryResults[i * 2] || []).sort((a, b) => a - b);
+          const cardIdsNew = Array.from(queryResults[i * 2 + 1] || []).sort((a, b) => a - b);
+
+          const [cardIdsNonNewFiltered, cardIdsNewFiltered] = this.ankiConnectHelper.filterCards(
+            cardIdsNonNew, cardIdsNew,
+            maxNonNewOldest, maxNonNewLatest, maxNewLatest
+          );
+
+          idListsToFetch.push(cardIdsNonNewFiltered);
+          idListsToFetch.push(cardIdsNewFiltered);
+
+          const matched = (cardIdsNonNewFiltered.length > 0 || cardIdsNewFiltered.length > 0);
+          hasMatches.push(matched);
+          if (matched) {
+            anyMatches = true;
+          }
+        }
+
+        const indicatorCache = new IndicatorCache();
+        if (!anyMatches) {
+          jpmnCacheSet(similarWordsCardCache, key, indicatorCache, JPMN_SIMILAR_WORDS_CACHE_MAX);
+          return;
+        }
+
+        const [cardsInfoLists, isNew] = await Promise.all([
+          this.ankiConnectHelper.cardsInfoMany(idListsToFetch),
+          this.ankiConnectHelper.cardIsNew(),
+        ]);
+        if (this.ankiConnectHelper.isStale()) {
+          return;
+        }
+
+        for (let i = 0; i < this.indicatorsArray.length; i++) {
+          if (!hasMatches[i]) {
+            continue;
+          }
+          const indicatorInfo = this.indicatorsArray[i];
+          logger.debug(`Same ${indicatorInfo.label} found. Creating indicator...`);
+          const indicatorStr = this.buildString(cardsInfoLists[i * 2], cardsInfoLists[i * 2 + 1]);
+          indicatorCache[indicatorInfo.label] = indicatorStr;
+          this.renderIndicator(indicatorStr, indicatorInfo, isNew);
+        }
+
+        jpmnCacheSet(similarWordsCardCache, key, indicatorCache, JPMN_SIMILAR_WORDS_CACHE_MAX);
+        this.addBrowseOnClick();
+      } catch (err) {
+        if (jpmnIsAbortError(err)) {
+          return;
+        }
+        throw err;
+      } finally {
+        {% if "time-performance" in modules.keys() %}
+        TIME_PERFORMANCE.stop(tpID, true);
+        TIME_PERFORMANCE.reset(tpID);
+        {% endif %}
       }
-
-      this.addBrowseOnClick();
-
-      {% if "time-performance" in modules.keys() %}
-      TIME_PERFORMANCE.stop(tpID, true);
-      TIME_PERFORMANCE.reset(tpID);
-      {% endif %}
-
     }
   }
 
@@ -281,8 +306,9 @@ const JPMNSameReadingIndicator = (() => {
 // Desktop runs immediately. A phone runs after AnkiConnect answers,
 // so Kioku can use the same lookups and AnkiDroid stays quiet.
 if ({{ utils.opt("modules", "word-indicators", "enabled") }}) {
+  const epoch = jpmnCardEpoch;
   jpmnAnkiConnectReady({{ utils.opt("enable-ankiconnect-features") }}).then((ok) => {
-    if (!ok) {
+    if (!ok || epoch !== jpmnCardEpoch) {
       return;
     }
     jpmnInstallTapTooltips();

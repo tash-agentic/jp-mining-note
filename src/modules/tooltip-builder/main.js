@@ -58,7 +58,15 @@ const JPMNTooltipBuilder = (() => {
       if (this.displayPA && this.autoPA) {
         const displayEle = document.createElement("span");
         displayEle.classList.add("hover-tooltip__pitch-accent");
-        this.autoPA.addPosition(positionsHTML, ajtHTML, paOverrideHTML, paOverrideTextHTML, wordReading, displayEle)
+        const hasAnyPAField = !!(
+          (positionsHTML && (typeof positionsHTML === "string" ? positionsHTML.length : positionsHTML.innerHTML.length))
+          || (ajtHTML && (typeof ajtHTML === "string" ? ajtHTML.length : ajtHTML.innerHTML.length))
+          || (paOverrideHTML && (typeof paOverrideHTML === "string" ? paOverrideHTML.length : paOverrideHTML.innerHTML.length))
+          || (paOverrideTextHTML && (typeof paOverrideTextHTML === "string" ? paOverrideTextHTML.length : paOverrideTextHTML.innerHTML.length))
+        );
+        if (hasAnyPAField) {
+          this.autoPA.addPosition(positionsHTML, ajtHTML, paOverrideHTML, paOverrideTextHTML, wordReading, displayEle);
+        }
 
         wordDiv.appendChild(displayEle)
       }
@@ -80,9 +88,9 @@ const JPMNTooltipBuilder = (() => {
       sentenceSpan.innerHTML = sentence;
 
       const openQuote = document.createElement('span');
-      openQuote.innerText = "「";
+      openQuote.textContent = "「";
       const closeQuote = document.createElement('span');
-      closeQuote.innerText = "」";
+      closeQuote.textContent = "」";
 
       sentenceDiv.appendChild(openQuote);
       sentenceDiv.appendChild(sentenceSpan);
@@ -125,7 +133,11 @@ const JPMNTooltipBuilder = (() => {
         if (cid !== null) {
           ele.onclick = () => {
             //logger.warn(cid);
-            this.ankiConnectHelper.invoke("guiBrowse", {"query": `cid:${cid}`})
+            this.ankiConnectHelper.invoke("guiBrowse", {"query": `cid:${cid}`}).catch((err) => {
+              if (!(typeof jpmnIsAbortError === "function" && jpmnIsAbortError(err))) {
+                throw err;
+              }
+            });
           }
           //ele.setAttribute("title", `Open this card in Anki`);
           ele.classList.add("hover-tooltip__word-div--clickable");

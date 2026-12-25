@@ -262,7 +262,7 @@ global.document = {
   createElement: () => makeImg(""),
 };
 global.JPMNLogger = class { warn() {} debug() {} };
-global.VW = 1280;
+global.jpmnViewportWidth = () => 1280;
 global.TAGS_LIST = [];
 global.parseSetting = (v) => v;
 global.setTimeout = (fn, ms) => {

@@ -99,6 +99,16 @@ const JPMNAutoPA = (() => {
     return x;
   }
 
+  function getFieldHTML(x) {
+    if (x === null || typeof x === "undefined") {
+      return "";
+    }
+    if (typeof x === 'string' || x instanceof String) {
+      return String(x);
+    }
+    return x.innerHTML || "";
+  }
+
 
 
   function applyPAColorTags() {
@@ -123,7 +133,7 @@ const JPMNAutoPA = (() => {
       "kifuku": "kifuku",
     }
 
-    for (ct of Object.keys(COLOR_TAGS)) {
+    for (const ct of Object.keys(COLOR_TAGS)) {
       if (TAGS_LIST.includes(ct)) {
         paintDisplay(COLOR_TAGS[ct]);
         return true;
@@ -208,13 +218,12 @@ const JPMNAutoPA = (() => {
     // taken directly from anki's implementation of { {kana:...} }
     // https://github.com/ankitects/anki/blob/main/rslib/src/template_filters.rs
     getReadingKana() {
-      const readingStr = this.readingEle.innerHTML;
+      const readingStr = getFieldHTML(this.readingEle);
 
       const re = / ?([^ >]+?)\[(.+?)\]/g
 
-      //let result = readingStr.replaceAll("&nbsp;", " ");
       let result = readingStr.replace(/&nbsp;/g, " ");
-      result = readingStr.replace(re, "$2");
+      result = result.replace(re, "$2");
 
       return result;
     }
@@ -332,27 +341,30 @@ const JPMNAutoPA = (() => {
      * - returns first pitch accent, or entire list (depending on the RTO)
      */
     calcDispPosDataFromPositions() {
+      const positionsHTML = getFieldHTML(this.positionsEle);
       // ensures the field is usable
-      if (this.positionsEle === null || this.positionsEle.innerHTML.length === 0) {
+      if (positionsHTML.length === 0) {
         return new DispPosData();
       }
 
-      try {
-        if ((this.positionsEle.children.length > 0)
-            && (this.positionsEle.children[0] !== null)
-            && (this.positionsEle.children[0].nodeName === "DIV")
-            && (this.positionsEle.children[0].classList.contains("pa-positions__group"))
-        ) {
-          return this.calcDispPosDataFromJPMNPositions();
+      if (positionsHTML.includes("pa-positions__group")) {
+        this.positionsEle = createDivIfStr(this.positionsEle);
+        try {
+          if ((this.positionsEle.children.length > 0)
+              && (this.positionsEle.children[0] !== null)
+              && (this.positionsEle.children[0].nodeName === "DIV")
+              && (this.positionsEle.children[0].classList.contains("pa-positions__group"))
+          ) {
+            return this.calcDispPosDataFromJPMNPositions();
+          }
+        } catch (error) {
+          // ignore error for now
+          logger.debug("Error in calcDispPosDataFromPositions -> calcDispPosDataFromJPMNPositions");
         }
-      } catch (error) {
-        // ignore error for now
-        logger.debug("Error in calcDispPosDataFromPositions -> calcDispPosDataFromJPMNPositions");
       }
 
       // just search for any digit in the element
-      let searchHTML = this.positionsEle.innerHTML;
-      let digit = searchHTML.match(/\d+/);
+      let digit = positionsHTML.match(/\d+/);
       if (digit === null) {
         return new DispPosData();
       }
@@ -387,7 +399,7 @@ const JPMNAutoPA = (() => {
       // replaces all long katakana markers with the respective normal katakana symbol
       // also removes all ꜜ (remember that we can search for downsteps from the now empty div)
 
-      let result = this.ajtEle.innerHTML.replace(/&#42780/g, "").replace(/ꜜ/g, "");
+      let result = getFieldHTML(this.ajtEle).replace(/&#42780/g, "").replace(/ꜜ/g, "");
       result = result.replace(/<b>/g, "");
       result = result.replace(/<\/b>/g, "");
 
@@ -467,10 +479,14 @@ const JPMNAutoPA = (() => {
       // (e.g. 神出鬼没 (しんしゅつきぼつ) only has the 2nd (し) devoiced, instead of (しゅ)
       // シ<span class="high">ン<span class="devoiced">シ</span>ュツキボツ</span>
       // Older cards use nopron for the same mark.
-      temp2.innerHTML = temp2.innerHTML.replace(
+      const origTemp2HTML = temp2.innerHTML;
+      const mergedTemp2HTML = origTemp2HTML.replace(
         /<span class="(nopron|devoiced)">(.)<\/span>([ぁぃぅぇぉゃゅょゎァィゥェォャュョヮ])/g,
         '<span class="$1">$2$3</span>'
       );
+      if (mergedTemp2HTML !== origTemp2HTML) {
+        temp2.innerHTML = mergedTemp2HTML;
+      }
 
       // A nasal or handakuten span that contains only the degree mark
       // belongs to the mora before it. Current AJT wraps the kana itself
@@ -517,7 +533,8 @@ const JPMNAutoPA = (() => {
       // ASSUMPTION: no html element is split between the ・ characters
       // (apart from <b>, which are ignored)
 
-      if (this.ajtEle.innerHTML.length === 0) {
+      const rawAJTHTML = getFieldHTML(this.ajtEle);
+      if (rawAJTHTML.length === 0) {
         logger.debug(`AJT word: empty field`, this.logLvl);
         return null;
       }
@@ -525,12 +542,15 @@ const JPMNAutoPA = (() => {
       // normalizes the ajt search string
       const ajtHTML = this.normalizeAJTHTML();
       // removes any bold in case it messes with the formatting
-      const resultSearchHTML = this.ajtEle.innerHTML.replace(/<b>/g, "").replace(/<\/b>/g, "");
+      const resultSearchHTML = rawAJTHTML.replace(/<b>/g, "").replace(/<\/b>/g, "");
 
-      // temp used for innerText
-      let temp = document.createElement("div");
-      temp.innerHTML = ajtHTML;
-      const searchString = temp.innerText;
+      let searchString = ajtHTML;
+      if (/[<&]/.test(ajtHTML)) {
+        // temp used for innerText when HTML tags or entities are present
+        let temp = document.createElement("div");
+        temp.innerHTML = ajtHTML;
+        searchString = temp.innerText;
+      }
       const wordSearch = searchString.split(/[・、]/g);
       const idx = wordSearch.indexOf(normalizedReading);
 
@@ -970,23 +990,27 @@ const JPMNAutoPA = (() => {
       // - AJT Word Pitch
       //
 
-      this.positionsEle = createDivIfStr(positionsEle);
-      this.ajtEle = createDivIfStr(ajtEle);
-      this.overrideEle = createDivIfStr(overrideEle);
-      this.overrideTextEle = createDivIfStr(overrideTextEle);
-      this.readingEle = createDivIfStr(readingEle);
-      this.displayEle = createDivIfStr(displayEle);
+      this.positionsEle = positionsEle;
+      this.ajtEle = ajtEle;
+      this.overrideEle = overrideEle;
+      this.overrideTextEle = overrideTextEle;
+      this.readingEle = readingEle;
+      this.displayEle = displayEle;
 
       let posResult = null;
       let dispPosData = new DispPosData();
 
+      const overrideTextHTML = getFieldHTML(overrideTextEle);
+      const overrideHTML = getFieldHTML(overrideEle);
+
       // first checks PAOverrideText
-      if (this.overrideTextEle.innerHTML.length !== 0) {
-        dispPosData.posHTML = this.overrideTextEle.innerHTML;
+      if (overrideTextHTML.length !== 0) {
+        dispPosData.posHTML = overrideTextHTML;
         dispPosData.dict = "Pitch Accent Override Text";
 
       // then checks PAOverride
-      } else if (this.overrideEle.innerHTML.length !== 0) {
+      } else if (overrideHTML.length !== 0) {
+        this.overrideEle = createDivIfStr(overrideEle);
         let posDataList = this.calcPosDataListFromOverride();
         if (posDataList.length > 0) {
           dispPosData.posDataList = posDataList;
@@ -1010,8 +1034,9 @@ const JPMNAutoPA = (() => {
       // if still nothing from PAOverrideText, PAOverride, or PAPositions
       if (!dispPosData.hasData()) {
         // last resort: AJT pitch accent
-        if (this.ajtEle.innerHTML.length !== 0) {
-          dispPosData.posHTML = this.ajtEle.innerHTML;
+        const ajtHTML = getFieldHTML(ajtEle);
+        if (ajtHTML.length !== 0) {
+          dispPosData.posHTML = ajtHTML;
           if (this.removeNasal) {
             dispPosData.posHTML = this.removeNasalStr(dispPosData.posHTML);
           }
@@ -1025,16 +1050,20 @@ const JPMNAutoPA = (() => {
 
       if (dispPosData.posHTML !== null) {
         // ASSUMPTION: posHTML is filled <=> no numbers to use
-        displayEle.innerHTML = dispPosData.posHTML;
+        if (displayEle.innerHTML !== dispPosData.posHTML) {
+          displayEle.innerHTML = dispPosData.posHTML;
+        }
 
-        if ({{ utils.opt("modules", "auto-pitch-accent", "colored-pitch-accent", "enabled") }}) {
+        if (this.attemptColor) {
           applyPAColorTags();
         }
 
       } else {
         // positions have been found!
         const readingHTML = this.buildReading(dispPosData);
-        displayEle.innerHTML = readingHTML;
+        if (displayEle.innerHTML !== readingHTML) {
+          displayEle.innerHTML = readingHTML;
+        }
       }
 
       if (this.showTitle) {

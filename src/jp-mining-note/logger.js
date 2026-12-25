@@ -18,8 +18,10 @@ function getKeyPath(keys) {
   return keys.join(".");
 }
 
-// placed outside as a global variable
-var VW = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0)
+// lazy viewport width helper to avoid eager layout reads on every card
+function jpmnViewportWidth() {
+  return Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+}
 
 // keys can be a string, or array of strings
 function parseSetting(obj, keys) {
@@ -38,7 +40,7 @@ function parseSetting(obj, keys) {
         return obj["pc"];
       }
     } else if (obj.type === "viewport-width-is") {
-      if (VW > obj["value"]) {
+      if (jpmnViewportWidth() > obj["value"]) {
         return obj["greater"];
       } else {
         return obj["lesser"];
