@@ -1248,15 +1248,6 @@ ruby rt {
 
 
 
-.dh-right__img-container-stop-blur-edges {
-  /* removes blur overflow */
-  overflow: hidden;
-  border-radius: 5px;
-}
-
-.dh-right__img-container-nsfw-blur {
-}
-
 /* moved the hover element to the div to prevent the size transform transition from showing */
 .dh-right__img-container--clickable {
   cursor: pointer;
@@ -1266,58 +1257,6 @@ ruby rt {
 /* not applied to the image because of above comment (prevent showing the transition) */
 .dh-right__img-container--clickable:hover {
   filter: brightness(var(--image-hover-brightness));
-}
-
-
-.dh-right__svg-eye {
-  height: 24px;
-  width: 24px;
-  position: absolute;
-  right: 8px;
-  top: -10px;
-
-  /* animation for eye dropping down */
-  transition: transform 0.1s ease-out, opacity 0.06s ease-out;
-  opacity: 0;
-
-  stroke: none;
-  fill: hsla(0, 0%, 90%, 1);
-  filter: drop-shadow(1px 1px 2px rgb(0 0 0 / 0.4));
-
-  /* disables display without nsfw class */
-  display: none;
-}
-
-/* enables display when nsfw class exists */
-.dh-right__show-eye + .dh-right__svg-eye {
-  display: inline-block;
-}
-
-/* makes eye white on hover */
-.dh-right__svg-eye:hover {
-  cursor: pointer;
-  fill: white;
-}
-
-/* show eye on hover of image (or eye) */
-.dh-right__show-eye:hover + .dh-right__svg-eye, .dh-right__svg-eye:hover {
-  transform: translateY(15px);
-  opacity: 1;
-
-  transition: transform 0.15s ease-out, opacity 0.1s ease-out;
-}
-
-
-/* no transition so it doesn't flash the user when flipping the card */
-.nsfw-blur-init {
-  filter: blur(30px);
-}
-.nsfw-blur {
-  filter: blur(30px);
-  transition: filter 0.2s;
-}
-.nsfw-no-blur {
-  transition: filter 0.2s;
 }
 
 
@@ -1395,14 +1334,14 @@ ruby rt {
 
   100% {
     display: block;
-    opacity: 100;
+    opacity: 1;
   }
 }
 
 @keyframes zoom-out {
   0% {
     display: block;
-    opacity: 100;
+    opacity: 1;
   }
   99.999% {
     display: block;
@@ -1477,31 +1416,10 @@ ruby rt {
 }
 
 
-.glossary-blockquote--picture-below {
-}
-
 .glossary-blockquote--primary-definition {
   .glossary__external-links--float {
     display: none;
   }
-  .glossary-primary-definition-right--bottom {
-    display: none;
-  }
-}
-
-.glossary-blockquote--primary-definition.glossary-blockquote--picture-below {
-  .glossary-primary-definition-right--bottom {
-    display: block;
-  }
-
-  .glossary__external-links--float {
-    display: flex;
-  }
-
-  .glossary-primary-definition-right--float {
-    display: none;
-  }
-
 }
 
 /* aligns boxes within float to right */
@@ -1515,15 +1433,6 @@ ruby rt {
 /* padding between external links & picture if it exists */
 .glossary-primary-definition-right--float .glossary__external-links + .glossary-primary-definition-right-img:not(:empty) {
   padding-top: 5px;
-}
-
-.glossary-blockquote--picture-below .glossary-primary-definition-right {
-  float: none;
-  padding-left: 0px;
-}
-
-.glossary-blockquote--picture-below .glossary-primary-definition-right.glossary-primary-definition-right--above-text {
-  padding-top: 10px;
 }
 
 .glossary-primary-definition-right-img {

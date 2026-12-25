@@ -17,7 +17,9 @@
 {% endblock %}
 </script>
 
+{% if not COMPILE_OPTIONS("hardcoded-runtime-options").item() %}
 <script onerror="optionsNotFound();" src="_jpmn-options.js"></script>
+{% endif %} {# COMPILE_OPTIONS("hardcoded-runtime-options").item() #}
 
 
 <!-- hidden fields
@@ -36,10 +38,6 @@
   <div id="hidden_pa_override">{{ T('PAOverride') }}</div>
   <div id="hidden_pa_override_text">{{ T('PAOverrideText') }}</div>
   <div id="hidden_sentence">{{ T('Sentence') }}</div>
-
-  <!-- THIS IS A HACK to ensure the "_field.css" and "_editor.css" file is included upon Anki export -->
-  <img src="_field.css">
-  <img src="_editor.css">
 </div>
 
 

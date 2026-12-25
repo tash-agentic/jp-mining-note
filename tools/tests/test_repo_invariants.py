@@ -252,9 +252,21 @@ def test_ankiconnect_xhr_omits_content_type_and_probe_is_scoped():
             "content-type" not in text.lower()
         ), f"{js_file} must not set Content-Type (breaks Anki webview CORS preflight)"
 
-    for module_name in ("customize-open-fields", "check-duplicate-key"):
-        js_path = ROOT / "src" / "modules" / module_name / "main.js"
-        text = js_path.read_text(encoding="utf-8")
+    customize_path = ROOT / "src" / "modules" / "customize-open-fields" / "main.js"
+    customize_text = customize_path.read_text(encoding="utf-8")
+    assert (
+        "jpmnAnkiConnectReady" not in customize_text
+    ), "customize-open-fields must stay behind raw enable-ankiconnect-features"
+
+    assert not (
+        ROOT / "src" / "modules" / "check-duplicate-key"
+    ).exists(), "check-duplicate-key module was removed"
+    for rel in (
+        "src/modules/main.html",
+        "config/example_config.py",
+        "config/jpmn_opts.jsonc",
+    ):
+        rel_text = (ROOT / rel).read_text(encoding="utf-8")
         assert (
-            "jpmnAnkiConnectReady" not in text
-        ), f"{module_name} must stay behind raw enable-ankiconnect-features"
+            "check-duplicate-key" not in rel_text
+        ), f"check-duplicate-key must be removed from {rel}"
