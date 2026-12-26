@@ -33,7 +33,7 @@ Once every load-bearing branch is resolved (or the user asks to wrap up):
    - **Non-Goals**: Explicit out-of-scope boundaries and forbidden changes.
    - **Constraints & Risks**: Hard repo/runtime constraints, deferred-question assumptions, and key risks.
 2. **Wait for explicit user confirmation**: Ask the user to confirm the brief or request changes. If anything changes, revise the brief and re-confirm before handing off.
-3. **Output a ready-to-paste `/architect` handoff prompt**: After explicit confirmation, do **not** write code or edit files. Emit a fenced, ready-to-paste `/architect` prompt carrying the confirmed **Locked Decision Brief** so the user can move straight into `spec.md` drafting on the Architect fast-path:
+3. **Output a ready-to-paste `/architect` handoff prompt**: After explicit confirmation, do **not** write code or edit files. Emit **one complete, self-contained fenced `/architect` prompt** carrying the entire verbatim confirmed **Locked Decision Brief** inline so the user can copy it in one click and move straight into `spec.md` drafting on the Architect fast-path. Strictly forbid patchwork placeholders, stubs, summaries, ellipses, or back-references (such as `[Paste ... here]`, `(same as above)`, or `...`) inside the prompt, and wrap the outer handoff block in four-backtick outer fences (`4 backticks`) whenever inner triple-backtick code blocks appear inside the brief:
 
 ````markdown
 ```markdown
@@ -41,12 +41,12 @@ Once every load-bearing branch is resolved (or the user asks to wrap up):
 
 ## Locked Decision Brief
 ### Goal
-- ...
+- <full verbatim confirmed goal items>
 ### Settled Decisions
-- ...
+- <full verbatim settled choices with 1-line rationale each>
 ### Non-Goals
-- ...
+- <full verbatim out-of-scope boundaries and forbidden changes>
 ### Constraints & Risks
-- ...
+- <full verbatim repo/runtime constraints, deferred-question assumptions, and key risks>
 ```
 ````
