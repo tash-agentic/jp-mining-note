@@ -24,4 +24,4 @@ Do not rely on memory or prior summaries—read the target instructions and role
 
 ## Required Output
 
-Follow the exact 4-part output format defined in `.agents/agents/plan-auditor.md`.
+Follow the exact 4-part output format defined in `.agents/agents/plan-auditor.md`. When **Verdict** is `APPROVE`, include one complete, self-contained, zero-placeholder fenced builder handoff prompt embedding the full verbatim approved `spec.md` inline (no placeholders, stubs, ellipses, or back-references; wrap in four-backtick outer fences whenever inner triple-backtick code blocks are present) directly above the 5-line Build Launch Package per `.agents/agents/plan-auditor.md`.
