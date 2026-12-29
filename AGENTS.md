@@ -27,6 +27,7 @@ Reviewed on **desktop Anki** and **Kioku** (desktop Anki in a phone webview). **
 ## Git, Review & Device-Claim Policy
 
 - **Branching**: Work on Conventional Branches (`feat/...`, `fix/...`, `chore/...`, or an exact name if the user gives one).
+- **External workspaces on Windows**: When you need a workspace outside the main project folder, including a Git worktree, create a dedicated subfolder under `C:\worktrees` unless the user specifies another location. Keep the parent directory of the main project reserved for main projects.
 - **Merging**: **Never merge to `master` until the user explicitly approves.** Merge with `git merge --no-ff` (never squash), commit message `merge: <what landed>` with a short body and `Co-authored-by: tash-agentic <tashhhhhh@users.noreply.github.com>`.
 - **Device claims**: Always separate what ran here (`make.py`, `pytest`, CI) from what did not (user's desktop Anki, Kioku, AnkiMobile, AnkiDroid). Never claim device acceptance from a browser fixture.
 
