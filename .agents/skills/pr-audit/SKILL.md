@@ -22,7 +22,7 @@ Check the target project policy and applicable client instructions before starti
 ## Workflow
 
 1. **Stay strictly read-only in a fresh context**: Never edit files, commit, push, or merge.
-2. **Inspect diff and spec**: Run `git status -sb`, `git diff --stat <default-branch>...HEAD`, and `git diff <default-branch>...HEAD`, then verify that the branch diff matches the active repo-root `spec.md` using `.agents/agents/pr-auditor.md` and `.agents/skills/pr-reviewer/SKILL.md`. If the active spec is missing, report the gap and leave spec-to-diff verification incomplete.
+2. **Inspect diff and spec**: Run `git status -sb`, `git diff --stat <default-branch>...HEAD`, and `git diff <default-branch>...HEAD`, then verify that the branch diff matches the active `docs/spec.md` using `.agents/agents/pr-auditor.md` and `.agents/skills/pr-reviewer/SKILL.md`. If `docs/spec.md` is missing, report the gap and leave spec-to-diff verification incomplete.
 3. **Verify independently**: Resolve the verification commands and working directories from the target’s current instructions. Check referenced files and prerequisites. If an input is missing or ambiguous, identify the gap and mark that verification incomplete. Run the resolved checks yourself when permitted and report the actual commands, working directories, output, exit status, pass/fail counts where reported, and what was not verified here.
 
 ## Required Output

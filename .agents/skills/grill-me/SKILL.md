@@ -33,11 +33,11 @@ Once every load-bearing branch is resolved (or the user asks to wrap up):
    - **Non-Goals**: Explicit out-of-scope boundaries and forbidden changes.
    - **Constraints & Risks**: Hard repo/runtime constraints, deferred-question assumptions, and key risks.
 2. **Wait for explicit user confirmation**: Ask the user to confirm the brief or request changes. If anything changes, revise the brief and re-confirm before handing off.
-3. **Output a ready-to-paste `/architect` handoff prompt**: After explicit confirmation, do **not** write code or edit files. Emit **one complete, self-contained fenced `/architect` prompt** carrying the entire verbatim confirmed **Locked Decision Brief** inline so the user can copy it in one click and move straight into `spec.md` drafting on the Architect fast-path. Strictly forbid patchwork placeholders, stubs, summaries, ellipses, or back-references (such as `[Paste ... here]`, `(same as above)`, or `...`) inside the prompt, and wrap the outer handoff block in four-backtick outer fences (`4 backticks`) whenever inner triple-backtick code blocks appear inside the brief:
+3. **Output a ready-to-paste `/architect` handoff prompt**: After explicit confirmation, do **not** write code or edit files. Emit **one complete, self-contained fenced `/architect` prompt** carrying the entire verbatim confirmed **Locked Decision Brief** inline so the user can copy it in one click and move straight into `docs/spec.md` authoring on the Architect fast-path. Strictly forbid patchwork placeholders, stubs, summaries, ellipses, or back-references (such as `[Paste ... here]`, `(same as above)`, or `...`) inside the prompt, and wrap the outer handoff block in four-backtick outer fences (`4 backticks`) whenever inner triple-backtick code blocks appear inside the brief:
 
 ````markdown
 ```markdown
-/architect Use this confirmed Locked Decision Brief via the /grill-me fast-path (skip re-interviewing settled branches unless live repo inspection reveals a hard technical conflict) and draft spec.md for /plan-audit.
+/architect Use this confirmed Locked Decision Brief via the /grill-me fast-path (skip re-interviewing settled branches unless live repo inspection reveals a hard technical conflict), write docs/spec.md, and emit the path-linked /plan-audit handoff prompt.
 
 ## Locked Decision Brief
 ### Goal

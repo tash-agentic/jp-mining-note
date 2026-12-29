@@ -22,7 +22,7 @@ Actively inspect every diff hunk and immediately return `CHANGES REQUIRED` (Bloc
 1. **Loosened assertions**: Weakened, deleted, or overly broad equality/regex/schema assertions, relaxed budgets or bounds, or removed invariant tests altered merely to turn a failing check green.
 2. **Newly added test skips or expected failures**: Any added `@pytest.mark.skip`, `@pytest.mark.skipif`, `@pytest.mark.xfail`, `pytest.skip(...)`, or disabled checks masking failing tests instead of fixing the root cause.
 3. **Swallowed exceptions**: Bare `except:`, overly broad `except Exception: pass`, or silent fallback returns that hide runtime or validation errors.
-4. **Out-of-scope file edits**: Unrequested changes outside the task's `spec.md` *Files in Scope* (especially unrequested modifications to downstream repos, templates, CI workflows, or governance guards).
+4. **Out-of-scope file edits**: Unrequested changes outside the task's `docs/spec.md` *Files in Scope* (especially unrequested modifications to downstream repos, templates, CI workflows, or governance guards).
 
 ## Required Output Format
 1. **Verdict**: `APPROVE` or `CHANGES REQUIRED`
