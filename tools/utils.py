@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 EXAMPLE_CONFIG_PATH = "config/example_config.py"
 DEFAULT_CONFIG_PATH = "config/config.py"
 
-rx_GET_VERSION = re.compile(r"JP Mining Note: Version (\d+\.\d+\.\d+\.\d+)")
+rx_GET_VERSION = re.compile(r"JP Mining Note: Version (\d+\.\d+\.\d+(?:\.\d+|-dev\.\d+)?)")
 
 
 

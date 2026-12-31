@@ -23,7 +23,7 @@ jobs:
 
       - name: Install Python dependencies and Dart Sass
         run: |
-          python3 -m pip install --no-input -r tools/requirements.txt
+          python3 -m pip install --no-input -r tools/requirements.txt anki==26.11
           npm install -g --no-audit --no-fund sass
 
       - name: Verify toolchain

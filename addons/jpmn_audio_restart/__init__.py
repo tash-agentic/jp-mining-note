@@ -13,6 +13,299 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
+import time
+from urllib.request import Request, urlopen
+import zipfile
+
+VERSION = "0.12.0"
+HERE = Path(__file__).resolve().parent
+REPO = "tash-agentic/jp-mining-note"
+API = f"https://api.github.com/repos/{REPO}/releases"
+PACKAGE = "jpmn_audio_restart"
+FIELDS = """Key Word WordReading PAOverride PAPositions PADoNotTest isVerb PartOfSpeech
+WordAudio SentenceAudio PrimaryDefinition Sentence SentenceReading Picture SecondaryDefinition
+IsTargetedSentenceCard PAOverrideText WordReadingHiragana AdditionalNotes ExtraDefinitions
+Hint PAShowInfo IsSentenceCard SeparateSentenceAudioCard SeparateWritingCard PASeparateWordCard
+PASeparateSentenceCard IsHoverCard IsClickCard HintNotHidden PATestOnlyWord PrimaryDefinitionPicture
+AltDisplay AltDisplayPASentenceCard PASilence UtilityDictionaries AJTWordPitch""".split()
+MEDIA = {"_editor.css", "_field.css", "_jpmn-options.js", "_silence.wav",
+         "_jpdb.png", "_jiten.png", "_nadeshiko.webp", "_NotoSansJP-Regular.otf",
+         "_NotoSansJP-Bold.otf", "_NotoSerifJP-Regular.otf", "_NotoSerifJP-Bold.otf"}
+LIMIT = 48 * 1024 * 1024
+_busy = False
+
+
+class UnsafeUpdate(Exception):
+    pass
+
+
+def version_key(value):
+    match = re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-dev\.([1-9]\d*))?", value)
+    if not match:
+        raise ValueError("Invalid release version")
+    major, minor, patch, dev = match.groups()
+    return int(major), int(minor), int(patch), dev is None, int(dev or 0)
+
+
+def fetch(url):
+    with urlopen(Request(url, headers={"User-Agent": "JP-Mining-Note"}), timeout=15) as response:
+        body = response.read(LIMIT + 1)
+        if len(body) > LIMIT:
+            raise ValueError("Oversize download")
+        return body
+
+
+def latest(channel):
+    if channel == "stable":
+        releases = [json.loads(fetch(API + "/latest"))]
+    else:
+        releases = []
+        for page in range(1, 11):
+            batch = json.loads(fetch(API + f"?per_page=100&page={page}"))
+            releases.extend(batch)
+            if len(batch) < 100:
+                break
+    candidates = []
+    for release in releases:
+        tag = release["tag_name"]
+        if release["draft"] or not tag.startswith("v"):
+            continue
+        try:
+            key = version_key(tag[1:])
+        except ValueError:
+            continue
+        if release["prerelease"] != (not key[3]) or (channel != "dev" and not key[3]):
+            continue
+        candidates.append(tag[1:])
+    return max(candidates, key=version_key, default=None)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def download(version, name):
+    url = f"https://github.com/{REPO}/releases/download/v{version}/{name}"
+    expected = fetch(url + ".sha256").decode("ascii").split()
+    data = fetch(url)
+    if expected != [digest(data), name]:
+        raise ValueError("Checksum mismatch")
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        if (len(z.namelist()) != len(set(z.namelist()))
+                or sum(i.file_size for i in z.infolist()) > LIMIT):
+            raise ValueError("Invalid archive")
+        return {name: z.read(name) for name in z.namelist()}
+
+
+def atomic(path, data):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        except Exception:
+            f.close()
+            tmp.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def install_code(files, version):
+    if set(files) != {"__init__.py", "manifest.json", "config.json"}:
+        raise ValueError("Unexpected add-on layout")
+    manifest = json.loads(files["manifest.json"])
+    code = files["__init__.py"]
+    if (manifest["version"] != version or manifest["package"] != PACKAGE
+            or f'VERSION = "{version}"'.encode() not in code.splitlines()):
+        raise ValueError("Wrong add-on")
+    compile(code, "__init__.py", "exec")
+    # Anki consumes the manifest on install. Only replace executable code.
+    # No directory rename, no changes to meta.json or local config.
+    target = HERE / "__init__.py"
+    atomic(HERE / "user_files" / "previous.py.bak", target.read_bytes())
+    atomic(target, code)
+
+
+def stamp(css):
+    base, marker, rest = css.partition("\n/* JPMN ")
+    raw, end, overrides = rest.partition(" */\n/* User overrides */")
+    if not marker or not end:
+        raise UnsafeUpdate("Unmanaged or edited styling. Automatic replacement is disabled.")
+    info = json.loads(raw)
+    if info["schema"] != 1 or digest(base.encode()) != info["css"]:
+        raise UnsafeUpdate("Schema or managed CSS changed. Review before updating.")
+    return info, overrides
+
+
+def card_hash(cards):
+    return digest(json.dumps(cards, sort_keys=True).encode())
+
+
+def apply_model(col, files, version, backups):
+    model = col.models.by_name("JP Mining Note")
+    if not model:
+        return False
+    bundle = json.loads(files["model.json"])
+    warning = "Field or card layout changed. Update stopped. A manual migration may require a full sync."
+    if (bundle.get("schema") != 1 or bundle.get("requires_full_sync", False)
+            or bundle.get("fields") != FIELDS or model["type"] != 0
+            or [f["name"] for f in model["flds"]] != FIELDS):
+        raise UnsafeUpdate(warning)
+    old, overrides = stamp(model["css"])
+    if version_key(old["version"]) >= version_key(version):
+        return False
+    incoming, _ = stamp(bundle["style"])
+    cards = bundle["templates"]
+    current = {t["name"]: {s: t[s] for s in ("qfmt", "afmt")} for t in model["tmpls"]}
+    if list(cards) != list(current) or len(current) != len(model["tmpls"]):
+        raise UnsafeUpdate(warning)
+    if card_hash(current) != old["cards"]:
+        raise UnsafeUpdate("Local card edits detected. No templates replaced.")
+    if (incoming["version"] != version or bundle["version"] != version
+            or incoming["cards"] != card_hash(cards) or set(incoming["media"]) != MEDIA
+            or set(files) != MEDIA | {"model.json"}):
+        raise ValueError("Invalid template bundle")
+    updated = json.loads(json.dumps(model))
+    updated["css"] = bundle["style"] + overrides
+    for template in updated["tmpls"]:
+        for side in ("qfmt", "afmt"):
+            template[side] = cards[template["name"]][side]
+    changes = {}
+    for name in MEDIA:
+        path = Path(col.media.dir()) / name
+        if path.is_symlink() or digest(files[name]) != incoming["media"][name]:
+            raise ValueError("Invalid media")
+        previous = path.read_bytes() if path.exists() else None
+        if previous == files[name]:
+            continue
+        if previous is not None and digest(previous) != old["media"].get(name):
+            if name == "_jpmn-options.js" or name.endswith(".css"):
+                continue
+            raise UnsafeUpdate("Local media conflict. Update stopped.")
+        changes[path] = previous
+    backups.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix=f"{model['id']}-", dir=backups))
+    atomic(folder / "model.json", json.dumps(model).encode())
+    for path, previous in changes.items():
+        if previous is not None:
+            atomic(folder / path.name, previous)
+    written = []
+    try:
+        for path in changes:
+            atomic(path, files[path.name])
+            written.append(path)
+        # Anki commits this single non-structural operation transactionally.
+        col.models.update_dict(updated)
+    except Exception:
+        errors = []
+        for path in reversed(written):
+            try:
+                if changes[path] is None:
+                    path.unlink()
+                else:
+                    atomic(path, changes[path])
+            except OSError:
+                errors.append(path.name)
+        if errors:
+            raise UnsafeUpdate(f"Media restoration incomplete. Backups in {folder}")
+        raise
+    return True
+
+
+def retrieve(channel, installed):
+    version = latest(channel)
+    if not version:
+        return None
+    newer = version_key(version)
+    code = download(version, PACKAGE + ".ankiaddon") if newer > version_key(VERSION) else None
+    bundle = download(version, "jpmn-templates.zip") if installed and newer > version_key(installed) else None
+    return version, code, bundle
+
+
+def check(manual=False):
+    global _busy
+    from aqt import mw
+    from aqt.utils import showInfo, showWarning
+    if _busy or not mw.col:
+        return
+    col = mw.col
+    settings = mw.addonManager.getConfig(PACKAGE) or {}
+    channel = "dev" if settings.get("update_channel") == "dev" else "stable"
+    state = HERE / "user_files"
+    state.mkdir(exist_ok=True)
+    last = state / (digest(str(col.path).encode()) + "-" + channel)
+    if not manual and (not settings.get("auto_update", True) or
+                       (last.exists() and 0 <= time.time() - last.stat().st_mtime < 86400)):
+        return
+    model = col.models.by_name("JP Mining Note")
+    installed = None
+    if model:
+        try:
+            installed = stamp(model["css"])[0]["version"]
+        except Exception:
+            installed = "0.0.0"
+    last.touch()
+
+    def done(future):
+        global _busy
+        try:
+            result = future.result()
+            if not result or mw.col is not col:
+                return
+            version, code, bundle = result
+            if code:
+                install_code(code, version)
+            if bundle:
+                apply_model(col, bundle, version, state / "backups")
+            if manual or code:
+                showInfo(f"JP Mining Note {version}. " + ("Restart to load the add-on." if code else "Check complete."))
+        except UnsafeUpdate as error:
+            showWarning(str(error))
+        except Exception:
+            if manual:
+                showWarning("JP Mining Note update failed. Check connectivity and release files.")
+        finally:
+            _busy = False
+
+    _busy = True
+    try:
+        mw.taskman.run_in_background(lambda: retrieve(channel, installed), done)
+    except Exception:
+        _busy = False
+        raise
+
+
+def start_updater():
+    from aqt import gui_hooks, mw
+
+    def safe_check(*_, manual=False):
+        try:
+            check(manual)
+        except Exception:
+            pass
+
+    gui_hooks.profile_did_open.append(safe_check)
+    action = mw.form.menuTools.addAction("Check for Updates (JP Mining Note)")
+    action.triggered.connect(lambda *_: safe_check(manual=True))
+
+
+try:
+    start_updater()
+except Exception:
+    pass
+
+
 import sys
 from typing import Any, Callable
 

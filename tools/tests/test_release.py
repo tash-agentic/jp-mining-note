@@ -1,0 +1,107 @@
+"""Exercise the actual Anki backend without opening a user profile."""
+from pathlib import Path
+import json
+import zipfile
+import pytest
+from .test_audio_restart import addon as a
+
+
+def test_channels(monkeypatch):
+    def release(tag):
+        return dict(tag_name=tag, draft=False, prerelease="-dev." in tag)
+
+    stable = release("v0.12.0")
+    releases = [release("v0.12.0-dev.9"), stable, release("v0.13.0-dev.2"),
+                release("v0.13.0-dev.10"), release("v0.11.0.4")]
+    monkeypatch.setattr(a, "fetch", lambda url: json.dumps(stable if url.endswith("/latest") else releases))
+    assert a.latest("stable") == "0.12.0"
+    assert a.latest("dev") == "0.13.0-dev.10"
+    releases.append(release("v0.13.0"))
+    assert a.latest("dev") == "0.13.0"
+
+
+def test_locked_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(a, "HERE", tmp_path)
+    (tmp_path / "user_files").mkdir()
+    code = tmp_path / "__init__.py"
+    code.write_bytes(b"old")
+    meta = tmp_path / "meta.json"
+    meta.write_bytes(b'{"config":{"update_channel":"dev"}}')
+    files = {"manifest.json": b'{"package":"jpmn_audio_restart","version":"1.0.0"}',
+             "config.json": b"{}", "__init__.py": b'VERSION = "1.0.0"'}
+    replace = a.os.replace
+
+    def locked(src, dst):
+        if dst == code:
+            raise PermissionError
+        replace(src, dst)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(a.os, "replace", locked)
+        with pytest.raises(PermissionError):
+            a.install_code(files, "1.0.0")
+    assert code.read_bytes() == b"old"
+    a.install_code(files, "1.0.0")
+    assert code.read_bytes() == files["__init__.py"]
+    assert json.loads(meta.read_bytes())["config"]["update_channel"] == "dev"
+
+
+def test_real_collection(tmp_path, monkeypatch):
+    pytest.importorskip("anki")
+    from anki.collection import Collection, ImportAnkiPackageRequest
+    import release
+
+    assert a.FIELDS == release.FIELDS
+    first, second = tmp_path / "dev", tmp_path / "stable"
+    release.build("v0.12.0-dev.1", first)
+    release.build("v0.12.0", second)
+    with zipfile.ZipFile(second / "jpmn-templates.zip") as z:
+        files = {n: z.read(n) for n in z.namelist()}
+    for folder, version in [(first, "0.12.0-dev.1"), (second, "0.12.0")]:
+        with zipfile.ZipFile(folder / "jpmn_audio_restart.ankiaddon") as z:
+            assert json.loads(z.read("manifest.json"))["version"] == version
+    col = Collection(str(tmp_path / "collection.anki2"))
+    try:
+        col.import_anki_package(ImportAnkiPackageRequest(package_path=str(next(first.glob("*.apkg")))))
+        def model():
+            return col.models.by_name("JP Mining Note")
+        assert len(model()["flds"]) == 37
+        assert col.note_count() == col.card_count() == 1
+        assert "??" in col.get_card(col.find_cards("")[0]).question()
+        media = Path(col.media.dir())
+        assert all((media / name).exists() for name in a.MEDIA)
+        opts = media / "_jpmn-options.js"
+        opts.write_bytes(b"custom")
+        original = model()
+        original["css"] += "\n.card {color: red}"
+        col.models.update_dict(original)
+        def snapshot():
+            return (col.db.scalar("select scm from col"), col.db.all("select * from notes"),
+                    col.db.all("select * from cards"), model()["flds"])
+        before = snapshot()
+        backups = tmp_path / "backups"
+        def apply():
+            return a.apply_model(col, files, "0.12.0", backups)
+        bad = dict(json.loads(files["model.json"]), schema=2)
+        with pytest.raises(a.UnsafeUpdate):
+            a.apply_model(col, dict(files, **{"model.json": json.dumps(bad)}), "0.12.0", backups)
+        assert not backups.exists()
+        icon = media / "_jiten.png"
+        icon.unlink()
+        with monkeypatch.context() as patch:
+            def fail(_):
+                raise RuntimeError("backend unavailable")
+            patch.setattr(col.models, "update_dict", fail)
+            with pytest.raises(RuntimeError):
+                apply()
+        assert not icon.exists()
+        assert apply()
+        assert not apply()
+        assert icon.read_bytes() == files[icon.name]
+        assert next(backups.glob("*/model.json")).exists()
+        assert snapshot() == before
+        assert opts.read_bytes() == b"custom"
+        assert model()["css"].endswith(".card {color: red}")
+        assert a.stamp(model()["css"])[0]["version"] == "0.12.0"
+    finally:
+        col.close()

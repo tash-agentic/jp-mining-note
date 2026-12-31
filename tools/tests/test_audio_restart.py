@@ -264,7 +264,8 @@ def test_ankiaddon_package_is_a_flat_zip_of_the_source():
         return data.replace(b"\r\n", b"\n")
 
     with zipfile.ZipFile(package) as archive:
-        assert archive.namelist() == ["__init__.py", "manifest.json"]
+        assert archive.namelist() == ["__init__.py", "manifest.json", "config.json"]
+        assert json.loads(archive.read("config.json")) == {"auto_update": True, "update_channel": "stable"}
         assert normalize_newlines(archive.read("__init__.py")) == normalize_newlines(
             (source / "__init__.py").read_bytes()
         )
