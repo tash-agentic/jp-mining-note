@@ -20,7 +20,14 @@ def test_channels(monkeypatch):
     assert a.latest("dev") == "0.13.0"
 
 
+def test_corrupt_download(monkeypatch):
+    monkeypatch.setattr(a, "fetch", lambda url: b"invalid")
+    with pytest.raises(ValueError, match="Checksum"):
+        a.download("0.12.0", "jpmn-templates.zip")
+
+
 def test_locked_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(a, "VERSION", "0.11.0")
     monkeypatch.setattr(a, "HERE", tmp_path)
     (tmp_path / "user_files").mkdir()
     code = tmp_path / "__init__.py"
@@ -43,6 +50,9 @@ def test_locked_code(tmp_path, monkeypatch):
     assert code.read_bytes() == b"old"
     a.install_code(files, "1.0.0")
     assert code.read_bytes() == files["__init__.py"]
+    monkeypatch.setattr(a, "latest", lambda channel: "1.0.0")
+    assert a.retrieve("stable", None) == ("1.0.0", None, None)
+    assert (tmp_path / "user_files/previous.py.bak").read_bytes() == b"old"
     assert json.loads(meta.read_bytes())["config"]["update_channel"] == "dev"
 
 

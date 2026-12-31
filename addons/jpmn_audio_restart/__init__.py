@@ -15,13 +15,13 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import json
 import os
 from pathlib import Path
 import re
 import tempfile
 import time
-from urllib.request import Request, urlopen
 import zipfile
 
 VERSION = "0.12.0"
@@ -55,6 +55,7 @@ def version_key(value):
 
 
 def fetch(url):
+    from urllib.request import Request, urlopen
     with urlopen(Request(url, headers={"User-Agent": "JP-Mining-Note"}), timeout=15) as response:
         body = response.read(LIMIT + 1)
         if len(body) > LIMIT:
@@ -135,6 +136,8 @@ def install_code(files, version):
     target = HERE / "__init__.py"
     atomic(HERE / "user_files" / "previous.py.bak", target.read_bytes())
     atomic(target, code)
+    global VERSION
+    VERSION = version
 
 
 def stamp(css):
@@ -259,6 +262,7 @@ def check(manual=False):
 
     def done(future):
         global _busy
+        restart = ""
         try:
             result = future.result()
             if not result or mw.col is not col:
@@ -266,15 +270,16 @@ def check(manual=False):
             version, code, bundle = result
             if code:
                 install_code(code, version)
+                restart = " Restart to load the add-on."
             if bundle:
                 apply_model(col, bundle, version, state / "backups")
             if manual or code:
                 showInfo(f"JP Mining Note {version}. " + ("Restart to load the add-on." if code else "Check complete."))
         except UnsafeUpdate as error:
-            showWarning(str(error))
+            showWarning(str(error) + restart)
         except Exception:
-            if manual:
-                showWarning("JP Mining Note update failed. Check connectivity and release files.")
+            if manual or restart:
+                showWarning("JP Mining Note update failed. Check connectivity and release files." + restart)
         finally:
             _busy = False
 
@@ -293,7 +298,10 @@ def start_updater():
         try:
             check(manual)
         except Exception:
-            pass
+            logging.exception("JP Mining Note check could not start")
+            if manual:
+                from aqt.utils import showWarning
+                showWarning("JP Mining Note could not start the update check.")
 
     gui_hooks.profile_did_open.append(safe_check)
     action = mw.form.menuTools.addAction("Check for Updates (JP Mining Note)")
@@ -302,8 +310,10 @@ def start_updater():
 
 try:
     start_updater()
+except ImportError:
+    logging.debug("Anki updater hooks unavailable")
 except Exception:
-    pass
+    logging.exception("JP Mining Note updater unavailable")
 
 
 import sys
