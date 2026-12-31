@@ -91,8 +91,8 @@ def package(path, bundle, media):
             model["css"] = bundle["style"]
             col.models.add_dict(model)
             note = col.new_note(col.models.by_name("JP Mining Note"))
-            note["Key"], note["Word"], note["WordReading"] = "jpmn-example", "??", "??[???]"
-            note["Sentence"], note["PrimaryDefinition"] = "?????", "Japan"
+            note["Key"], note["Word"], note["WordReading"] = "jpmn-example", "日本", "日本[にほん]"
+            note["Sentence"], note["PrimaryDefinition"] = "日本です。", "Japan"
             col.add_note(note, col.decks.id("JP Mining Note"))
             raw = Path(tmp) / "starter.apkg"
             col.export_anki_package(out_path=str(raw), options=ExportAnkiPackageOptions(legacy=True), limit=None)

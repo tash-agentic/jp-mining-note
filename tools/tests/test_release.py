@@ -77,7 +77,8 @@ def test_real_collection(tmp_path, monkeypatch):
             return col.models.by_name("JP Mining Note")
         assert len(model()["flds"]) == 37
         assert col.note_count() == col.card_count() == 1
-        assert "??" in col.get_card(col.find_cards("")[0]).question()
+        assert "日本" in col.get_card(col.find_cards("")[0]).question()
+        assert col.get_note(col.find_notes("")[0])["WordReading"] == "日本[にほん]"
         media = Path(col.media.dir())
         assert all((media / name).exists() for name in a.MEDIA)
         opts = media / "_jpmn-options.js"
