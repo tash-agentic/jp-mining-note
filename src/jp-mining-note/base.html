@@ -12,7 +12,8 @@
 {% include "jp-mining-note/partials/compile_options_comment.html" %}
 
 
-<script>
+{% if note.side == "front" %}{% include "jp-mining-note/partials/hide_front_flag.html" %}
+{% endif %}<script>
 {% block top_javascript %}
 {% include "jp-mining-note/logger.js" %}
 {% endblock %}
