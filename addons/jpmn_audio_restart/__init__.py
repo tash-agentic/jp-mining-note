@@ -25,6 +25,7 @@ import time
 import zipfile
 
 VERSION = "0.12.0"
+LOADED = VERSION
 HERE = Path(__file__).resolve().parent
 REPO = "tash-agentic/jp-mining-note"
 API = f"https://api.github.com/repos/{REPO}/releases"
@@ -65,7 +66,13 @@ def fetch(url):
 
 def latest(channel):
     if channel == "stable":
-        releases = [json.loads(fetch(API + "/latest"))]
+        from urllib.error import HTTPError
+        try:
+            releases = [json.loads(fetch(API + "/latest"))]
+        except HTTPError as error:
+            if error.code == 404:
+                return None
+            raise
     else:
         releases = []
         for page in range(1, 11):
@@ -155,6 +162,17 @@ def card_hash(cards):
     return digest(json.dumps(cards, sort_keys=True).encode())
 
 
+def inspect_model(model):
+    info, overrides = stamp(model["css"])
+    if model["type"] != 0 or [f["name"] for f in model["flds"]] != FIELDS:
+        raise UnsafeUpdate("Local field layout differs. Manual migration may require a full sync.")
+    current = {t["name"]: {s: t[s] for s in ("qfmt", "afmt")} for t in model["tmpls"]}
+    if len(current) != len(model["tmpls"]) or card_hash(current) != info["cards"]:
+        raise UnsafeUpdate("Local card edits detected. No templates replaced.")
+    version_key(info["version"])
+    return info, overrides
+
+
 def apply_model(col, files, version, backups):
     model = col.models.by_name("JP Mining Note")
     if not model:
@@ -162,19 +180,15 @@ def apply_model(col, files, version, backups):
     bundle = json.loads(files["model.json"])
     warning = "Field or card layout changed. Update stopped. A manual migration may require a full sync."
     if (bundle.get("schema") != 1 or bundle.get("requires_full_sync", False)
-            or bundle.get("fields") != FIELDS or model["type"] != 0
-            or [f["name"] for f in model["flds"]] != FIELDS):
+            or bundle.get("fields") != FIELDS):
         raise UnsafeUpdate(warning)
-    old, overrides = stamp(model["css"])
+    old, overrides = inspect_model(model)
     if version_key(old["version"]) >= version_key(version):
         return False
     incoming, _ = stamp(bundle["style"])
     cards = bundle["templates"]
-    current = {t["name"]: {s: t[s] for s in ("qfmt", "afmt")} for t in model["tmpls"]}
-    if list(cards) != list(current) or len(current) != len(model["tmpls"]):
+    if list(cards) != [t["name"] for t in model["tmpls"]]:
         raise UnsafeUpdate(warning)
-    if card_hash(current) != old["cards"]:
-        raise UnsafeUpdate("Local card edits detected. No templates replaced.")
     if (incoming["version"] != version or bundle["version"] != version
             or incoming["cards"] != card_hash(cards) or set(incoming["media"]) != MEDIA
             or set(files) != MEDIA | {"model.json"}):
@@ -232,7 +246,7 @@ def retrieve(channel, installed):
         return None
     newer = version_key(version)
     code = download(version, PACKAGE + ".ankiaddon") if newer > version_key(VERSION) else None
-    bundle = download(version, "jpmn-templates.zip") if installed and newer > version_key(installed) else None
+    bundle = download(version, "jpmn-templates.zip") if not code and installed and newer > version_key(installed) else None
     return version, code, bundle
 
 
@@ -242,44 +256,64 @@ def check(manual=False):
     from aqt.utils import showInfo, showWarning
     if _busy or not mw.col:
         return
+    if LOADED != VERSION:
+        if manual:
+            showInfo("Restart to finish updating JP Mining Note.")
+        return
     col = mw.col
     settings = mw.addonManager.getConfig(PACKAGE) or {}
     channel = "dev" if settings.get("update_channel") == "dev" else "stable"
     state = HERE / "user_files"
     state.mkdir(exist_ok=True)
-    last = state / (digest(str(col.path).encode()) + "-" + channel)
+    last = state / (digest(str(col.path).encode()) + "-" + channel + "-" + LOADED)
     if not manual and (not settings.get("auto_update", True) or
                        (last.exists() and 0 <= time.time() - last.stat().st_mtime < 86400)):
         return
     model = col.models.by_name("JP Mining Note")
     installed = None
+    reason = ""
     if model:
         try:
-            installed = stamp(model["css"])[0]["version"]
-        except Exception:
-            installed = "0.0.0"
-    last.touch()
+            installed = inspect_model(model)[0]["version"]
+        except UnsafeUpdate as error:
+            reason = str(error)
+        except (KeyError, TypeError, ValueError):
+            reason = "Invalid template metadata. Templates left unchanged."
 
     def done(future):
         global _busy
-        restart = ""
         try:
             result = future.result()
-            if not result or mw.col is not col:
+            if mw.col is not col:
+                return
+            if not result:
+                last.touch()
+                if manual:
+                    showInfo(f"No {channel} release available. " + reason)
                 return
             version, code, bundle = result
             if code:
+                # The new module must validate its own bundle after restart.
                 install_code(code, version)
-                restart = " Restart to load the add-on."
-            if bundle:
-                apply_model(col, bundle, version, state / "backups")
-            if manual or code:
-                showInfo(f"JP Mining Note {version}. " + ("Restart to load the add-on." if code else "Check complete."))
+                showInfo("Restart to finish updating JP Mining Note. " + reason)
+                return
+            if bundle and apply_model(col, bundle, version, state / "backups"):
+                mw.reset()
+            last.touch()
+            if manual:
+                showInfo(f"JP Mining Note {version}. Check complete. " + reason)
         except UnsafeUpdate as error:
-            showWarning(str(error) + restart)
+            last.touch()
+            warned = last.with_name(last.name + ".warning")
+            message = str(error)
+            key = digest((version + message).encode())
+            if manual or not warned.exists() or warned.read_text() != key:
+                showWarning(message)
+                atomic(warned, key.encode())
         except Exception:
-            if manual or restart:
-                showWarning("JP Mining Note update failed. Check connectivity and release files." + restart)
+            logging.exception("JP Mining Note update failed")
+            if manual:
+                showWarning("JP Mining Note update failed. Check connectivity and release files.")
         finally:
             _busy = False
 

@@ -14,7 +14,6 @@ from note_files import NOTE_DATA
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDON = ROOT / "addons/jpmn_audio_restart"
-BUILD = ROOT / "tools/build"
 FIELDS = """Key Word WordReading PAOverride PAPositions PADoNotTest isVerb PartOfSpeech
 WordAudio SentenceAudio PrimaryDefinition Sentence SentenceReading Picture SecondaryDefinition
 IsTargetedSentenceCard PAOverrideText WordReadingHiragana AdditionalNotes ExtraDefinitions
@@ -27,26 +26,37 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def check_version(version):
+    if version.partition("-dev.")[0] != (ROOT / "version.txt").read_text(encoding="utf8").strip():
+        raise ValueError("Tag must match version.txt")
+
+
 def addon(path, version):
-    manifest = json.loads((ADDON / "manifest.json").read_text())
+    check_version(version)
+    manifest = json.loads((ADDON / "manifest.json").read_text(encoding="utf8"))
     source = (ADDON / "__init__.py").read_text(encoding="utf8")
-    base = (ROOT / "version.txt").read_text().strip()
+    base = (ROOT / "version.txt").read_text(encoding="utf8").strip()
     assert manifest["version"] == base and source.count(f'VERSION = "{base}"') == 1
     source = source.replace(f'VERSION = "{base}"', f'VERSION = "{version}"')
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in [
             ("__init__.py", source),
             ("manifest.json", json.dumps(dict(manifest, version=version), indent=2) + "\n"),
-            ("config.json", (ADDON / "config.json").read_text()),
+            ("config.json", (ADDON / "config.json").read_text(encoding="utf8")),
         ]:
             info = zipfile.ZipInfo(name)
             z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
 
 
-def compile_bundle(version):
-    subprocess.run([sys.executable, "make.py", "--dev-output-version", version],
+def compile_bundle(version, build_dir):
+    config = build_dir / "release_config.py"
+    config.write_text((ROOT / "config/example_config.py").read_text(encoding="utf8")
+                      + '\nCONFIG["compile-options"]["hardcoded-runtime-options"] = False\n',
+                      encoding="utf8")
+    subprocess.run([sys.executable, "make.py", "--dev-output-version", version,
+                    "--config-file", str(config), "--build-folder", str(build_dir)],
                    cwd=ROOT / "tools", check=True)
-    folder = BUILD / NOTE_DATA["id"]
+    folder = build_dir / NOTE_DATA["id"]
     cards = {}
     for key, card in NOTE_DATA["templates"].items():
         if key == "cloze_deletion":
@@ -63,7 +73,7 @@ def compile_bundle(version):
     media = {}
     for group, names in NOTE_DATA["media-install"].items():
         for name in names:
-            media[name] = ((ROOT if group == "static" else BUILD) / "media" / name).read_bytes()
+            media[name] = ((ROOT if group == "static" else build_dir) / "media" / name).read_bytes()
     css = (folder / "style.css").read_text(encoding="utf8").rstrip()
     # Anki imports unreferenced template assets only with an underscore prefix.
     for name in list(media):
@@ -111,8 +121,10 @@ def build(tag, out):
     if not re.fullmatch(r"v(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-dev\.[1-9]\d*)?", tag):
         raise ValueError("Expected vX.Y.Z or vX.Y.Z-dev.N")
     version = tag[1:]
+    check_version(version)
     out.mkdir(parents=True, exist_ok=True)
-    bundle, media = compile_bundle(version)
+    with tempfile.TemporaryDirectory() as tmp:
+        bundle, media = compile_bundle(version, Path(tmp))
     package(out / f"jp-mining-note-{tag}.apkg", bundle, media)
     companion = out / "jpmn_audio_restart.ankiaddon"
     addon(companion, version)

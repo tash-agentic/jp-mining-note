@@ -1,6 +1,11 @@
 """Exercise the actual Anki backend without opening a user profile."""
 from pathlib import Path
 import json
+import os
+import sys
+from concurrent.futures import Future
+from types import SimpleNamespace
+from urllib.error import HTTPError
 import zipfile
 import pytest
 from .test_audio_restart import addon as a
@@ -61,6 +66,8 @@ def test_real_collection(tmp_path, monkeypatch):
     from anki.collection import Collection, ImportAnkiPackageRequest
     import release
 
+    with pytest.raises(ValueError, match="version.txt"):
+        release.build("v9.9.9", tmp_path)
     assert a.FIELDS == release.FIELDS
     first, second = tmp_path / "dev", tmp_path / "stable"
     release.build("v0.12.0-dev.1", first)
@@ -98,6 +105,11 @@ def test_real_collection(tmp_path, monkeypatch):
             a.apply_model(col, dict(files, **{"model.json": json.dumps(bad)}), "0.12.0", backups)
         assert not backups.exists()
         icon = media / "_jiten.png"
+        icon.write_bytes(b"local")
+        with pytest.raises(a.UnsafeUpdate, match="media conflict"):
+            apply()
+        assert icon.read_bytes() == b"local"
+        assert '_jpmn-options.js' in model()["tmpls"][0]["qfmt"]
         icon.unlink()
         with monkeypatch.context() as patch:
             def fail(_):
@@ -116,3 +128,101 @@ def test_real_collection(tmp_path, monkeypatch):
         assert a.stamp(model()["css"])[0]["version"] == "0.12.0"
     finally:
         col.close()
+
+def test_no_stable_release(monkeypatch):
+    def missing(url):
+        raise HTTPError(url, 404, "Not Found", {}, None)
+    monkeypatch.setattr(a, "fetch", missing)
+    assert a.latest("stable") is None
+
+
+@pytest.fixture
+def host(monkeypatch, tmp_path):
+    state = SimpleNamespace(settings={}, info=[], warnings=[], calls=[], model=None, hooks=[])
+    def run(job, done):
+        result = Future()
+        try:
+            result.set_result(job())
+        except Exception as error:
+            result.set_exception(error)
+        done(result)
+    mw = SimpleNamespace(
+        col=SimpleNamespace(path="test", models=SimpleNamespace(by_name=lambda _: state.model)),
+        addonManager=SimpleNamespace(getConfig=lambda _: state.settings),
+        taskman=SimpleNamespace(run_in_background=run),
+        reset=lambda: None,
+    )
+    monkeypatch.setitem(sys.modules, "aqt", SimpleNamespace(
+        mw=mw, gui_hooks=SimpleNamespace(profile_did_open=state.hooks)))
+    monkeypatch.setitem(sys.modules, "aqt.utils", SimpleNamespace(
+        showInfo=state.info.append, showWarning=state.warnings.append))
+    monkeypatch.setattr(a, "HERE", tmp_path)
+    monkeypatch.setattr(a, "latest", lambda channel: state.calls.append(channel) or a.VERSION)
+    monkeypatch.setattr(a, "download", lambda *args: pytest.fail("unexpected download"))
+    return state
+
+
+def test_startup_and_manual(host, monkeypatch):
+    host.settings.update(auto_update=False, update_channel="dev")
+    host.model = {"css": "unmanaged"}
+    with pytest.raises(AttributeError):
+        a.start_updater()  # no Tools menu on this host
+    host.hooks[0]()
+    assert not host.calls
+    host.settings["auto_update"] = True
+    host.hooks[0]()
+    host.hooks[0]()
+    assert host.calls == ["dev"]
+    assert not host.info and not host.warnings
+    a.check(manual=True)
+    assert "Unmanaged" in host.info[-1]
+    monkeypatch.setattr(a, "latest", lambda channel: None)
+    a.check(manual=True)
+    assert "No dev release" in host.info[-1]
+
+
+def managed():
+    cards = {"Mining Card": {"qfmt": "front", "afmt": "back"}}
+    stamp = dict(schema=1, version="0.11.0", cards=a.card_hash(cards), css=a.digest(b"base"))
+    return dict(type=0, flds=[dict(name=f) for f in a.FIELDS],
+                tmpls=[dict(name=k, **v) for k, v in cards.items()],
+                css="base\n/* JPMN " + json.dumps(stamp) + " */\n/* User overrides */")
+
+
+@pytest.mark.parametrize("edit", ["css", "card", "fields"])
+def test_local_changes_skip_bundle(host, edit):
+    host.model = managed()
+    if edit == "css":
+        host.model["css"] = "edited" + host.model["css"]
+    elif edit == "card":
+        host.model["tmpls"][0]["qfmt"] = "edited"
+    else:
+        host.model["flds"].reverse()
+    a.check()
+    assert not host.info and not host.warnings
+    a.check(manual=True)
+    assert len(host.info) == 1 and any(word in host.info[0] for word in ("CSS", "card edits", "field layout"))
+
+
+def test_restart_then_bundle(host, monkeypatch):
+    host.model = managed()
+    downloads = []
+    monkeypatch.setattr(a, "latest", lambda channel: "1.0.0")
+    monkeypatch.setattr(a, "download", lambda v, name: downloads.append(name) or {"data": True})
+    monkeypatch.setattr(a, "install_code", lambda files, v: monkeypatch.setattr(a, "VERSION", v))
+    def reject(*args):
+        raise a.UnsafeUpdate("requires migration")
+    monkeypatch.setattr(a, "apply_model", reject)
+    a.check()
+    a.check()
+    assert downloads == ["jpmn_audio_restart.ankiaddon"]
+    assert "Restart" in host.info[-1]
+    monkeypatch.setattr(a, "LOADED", "1.0.0")
+    a.check()
+    assert downloads[-1] == "jpmn-templates.zip"
+    for marker in (a.HERE / "user_files").iterdir():
+        if not marker.name.endswith(".warning"):
+            os.utime(marker, (1, 1))
+    a.check()
+    assert downloads.count("jpmn-templates.zip") == 2
+    assert host.warnings == ["requires migration"]

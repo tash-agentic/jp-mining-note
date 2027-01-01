@@ -50,7 +50,7 @@ On-demand technical reference migrated from the original fork handoff. Load this
 - Wrapping `replay_audio` covers `R`, `F5`, and Kioku's Gamepad `replay` action (`Reviewer.replayAudio`).
 - Leave `#pa-silence-audio` / `PASilence` (`_silence.wav`) in `src/jp-mining-note/main/front.html` and `src/jp-mining-note/main/js/front.js` untouched.
 - Never gate card HTML on the add-on (AnkiMobile does not load `addons21` Python).
-- `addons/jpmn_audio_restart.ankiaddon` must be a flat zip containing only `__init__.py` and `manifest.json` at the archive root (no parent directory, no `__pycache__`). Kioku `<0.2.12` greys out `.ankiaddon` in Install from file; manual fallback is placing both files in `Files > On My iPhone > Kioku > Anki2/addons21/jpmn_audio_restart/`.
+- `addons/jpmn_audio_restart.ankiaddon` must be a flat zip containing only `__init__.py`, `manifest.json` and `config.json` at the archive root (no parent directory, no `__pycache__`). Kioku `<0.2.12` greys out `.ankiaddon` in Install from file; manual fallback is placing all three files in `Files > On My iPhone > Kioku > Anki2/addons21/jpmn_audio_restart/`.
 
 ## 5. Pitch Accent & Auto-Kifuku
 
