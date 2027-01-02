@@ -14,12 +14,55 @@ from note_files import NOTE_DATA
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDON = ROOT / "addons/jpmn_audio_restart"
-FIELDS = """Key Word WordReading PAOverride PAPositions PADoNotTest isVerb PartOfSpeech
-WordAudio SentenceAudio PrimaryDefinition Sentence SentenceReading Picture SecondaryDefinition
-IsTargetedSentenceCard PAOverrideText WordReadingHiragana AdditionalNotes ExtraDefinitions
-Hint PAShowInfo IsSentenceCard SeparateSentenceAudioCard SeparateWritingCard PASeparateWordCard
-PASeparateSentenceCard IsHoverCard IsClickCard HintNotHidden PATestOnlyWord PrimaryDefinitionPicture
-AltDisplay AltDisplayPASentenceCard PASilence UtilityDictionaries AJTWordPitch""".split()
+FIELDS = [
+    "Key",
+    "Word",
+    "WordReading",
+    "PAOverride",
+    "PAPositions",
+    "PADoNotTest",
+    "isVerb",
+    "PartOfSpeech",
+    "WordAudio",
+    "SentenceAudio",
+    "AIExplanation",
+    "QuickDescription",
+    "PrimaryDefinition",
+    "sankoku8-gpt-5.6-luna",
+    "JPDefinition",
+    "Sentence",
+    "SentenceReading",
+    "Picture",
+    "SecondaryDefinition",
+    "FrequentMixups",
+    "IsTargetedSentenceCard",
+    "PAOverrideText",
+    "WordReadingHiragana",
+    "AdditionalNotes",
+    "ExtraDefinitions",
+    "Comment",
+    "JLPT Level",
+    "Source",
+    "Sibling",
+    "Hint",
+    "PAShowInfo",
+    "Map",
+    "IsSentenceCard",
+    "SeparateSentenceAudioCard",
+    "SeparateWritingCard",
+    "PASeparateWordCard",
+    "PASeparateSentenceCard",
+    "IsHoverCard",
+    "IsClickCard",
+    "HintNotHidden",
+    "PATestOnlyWord",
+    "PrimaryDefinitionPicture",
+    "AltDisplay",
+    "AltDisplayPASentenceCard",
+    "PASilence",
+    "UtilityDictionaries",
+    "AJTWordPitch",
+]
 
 
 def digest(data):
@@ -65,10 +108,10 @@ def compile_bundle(version, build_dir):
         for side, filename in [("qfmt", "front.html"), ("afmt", "back.html")]:
             html = (folder / key / filename).read_text(encoding="utf8")
             html, missing = omit_missing_note_fields(html, set(FIELDS))
-            if missing - {"PAGraphs", "QuickDescription", "FrequentMixups", "AIExplanation"}:
+            if missing - {"PAGraphs"}:
                 raise ValueError(missing)
             cards[card["name"]][side] = html
-    assert len(set(FIELDS)) == len(FIELDS) == 37
+    assert len(set(FIELDS)) == len(FIELDS) == 47
     assert "JP Mining Note: Version " + version in cards["Mining Card"]["qfmt"]
     media = {}
     for group, names in NOTE_DATA["media-install"].items():

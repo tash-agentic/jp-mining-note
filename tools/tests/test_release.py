@@ -82,10 +82,41 @@ def test_real_collection(tmp_path, monkeypatch):
         col.import_anki_package(ImportAnkiPackageRequest(package_path=str(next(first.glob("*.apkg")))))
         def model():
             return col.models.by_name("JP Mining Note")
-        assert len(model()["flds"]) == 37
+        assert len(model()["flds"]) == 47
+        field_names = [f["name"] for f in model()["flds"]]
+        for expected in ("AIExplanation", "QuickDescription", "sankoku8-gpt-5.6-luna",
+                         "JPDefinition", "FrequentMixups", "Comment", "JLPT Level",
+                         "Source", "Sibling", "Map"):
+            assert expected in field_names
+        back_html = model()["tmpls"][0]["afmt"]
+        for rendered in ("AIExplanation", "QuickDescription", "FrequentMixups"):
+            assert rendered in back_html
         assert col.note_count() == col.card_count() == 1
         assert "日本" in col.get_card(col.find_cards("")[0]).question()
-        assert col.get_note(col.find_notes("")[0])["WordReading"] == "日本[にほん]"
+        note = col.get_note(col.find_notes("")[0])
+        assert note["WordReading"] == "日本[にほん]"
+        # Add personal fields at start, middle, and end plus reorder two mandatory fields.
+        m = model()
+        for personal in ("PersonalHead", "Flag", "Occ-One-Piece", "am-unknown-morphs"):
+            col.models.add_field(m, col.models.new_field(personal))
+        by_name = {f["name"]: f for f in m["flds"]}
+        m["flds"].remove(by_name["PersonalHead"])
+        m["flds"].insert(0, by_name["PersonalHead"])
+        m["flds"].remove(by_name["Flag"])
+        m["flds"].insert(12, by_name["Flag"])
+        idx_a = next(i for i, f in enumerate(m["flds"]) if f["name"] == "Comment")
+        idx_b = next(i for i, f in enumerate(m["flds"]) if f["name"] == "Source")
+        m["flds"][idx_a], m["flds"][idx_b] = m["flds"][idx_b], m["flds"][idx_a]
+        col.models.update_dict(m)
+        note = col.get_note(col.find_notes("")[0])
+        note["PersonalHead"] = "頭"
+        note["Flag"] = "keep-flag"
+        note["Occ-One-Piece"] = "42"
+        note["am-unknown-morphs"] = "未知"
+        note["JLPT Level"] = "N5"
+        col.update_note(note)
+        expected_flds = [f["name"] for f in model()["flds"]]
+        assert len(expected_flds) == 51
         media = Path(col.media.dir())
         assert all((media / name).exists() for name in a.MEDIA)
         opts = media / "_jpmn-options.js"
@@ -123,9 +154,25 @@ def test_real_collection(tmp_path, monkeypatch):
         assert icon.read_bytes() == files[icon.name]
         assert next(backups.glob("*/model.json")).exists()
         assert snapshot() == before
+        assert [f["name"] for f in model()["flds"]] == expected_flds
+        after_note = col.get_note(col.find_notes("")[0])
+        assert after_note["PersonalHead"] == "頭"
+        assert after_note["Flag"] == "keep-flag"
+        assert after_note["Occ-One-Piece"] == "42"
+        assert after_note["am-unknown-morphs"] == "未知"
+        assert after_note["JLPT Level"] == "N5"
         assert opts.read_bytes() == b"custom"
         assert model()["css"].endswith(".card {color: red}")
         assert a.stamp(model()["css"])[0]["version"] == "0.12.0"
+
+        # Missing a mandatory field must block updates with a clear warning and no backup.
+        broken = model()
+        col.models.remove_field(broken, next(f for f in broken["flds"] if f["name"] == "JLPT Level"))
+        col.models.update_dict(broken)
+        missing_backups = tmp_path / "missing_backups"
+        with pytest.raises(a.UnsafeUpdate, match="Missing mandatory fields.*JLPT Level"):
+            a.apply_model(col, files, "0.12.0", missing_backups)
+        assert not missing_backups.exists()
     finally:
         col.close()
 
@@ -189,19 +236,32 @@ def managed():
                 css="base\n/* JPMN " + json.dumps(stamp) + " */\n/* User overrides */")
 
 
-@pytest.mark.parametrize("edit", ["css", "card", "fields"])
+@pytest.mark.parametrize("edit", ["css", "card", "missing_field", "duplicate_field"])
 def test_local_changes_skip_bundle(host, edit):
     host.model = managed()
     if edit == "css":
         host.model["css"] = "edited" + host.model["css"]
     elif edit == "card":
         host.model["tmpls"][0]["qfmt"] = "edited"
+    elif edit == "missing_field":
+        host.model["flds"] = [f for f in host.model["flds"] if f["name"] != "JLPT Level"]
     else:
-        host.model["flds"].reverse()
+        host.model["flds"].append(dict(name="key"))
     a.check()
     assert not host.info and not host.warnings
     a.check(manual=True)
-    assert len(host.info) == 1 and any(word in host.info[0] for word in ("CSS", "card edits", "field layout"))
+    assert len(host.info) == 1 and any(
+        word in host.info[0] for word in ("CSS", "card edits", "field layout", "Missing mandatory fields")
+    )
+
+
+def test_extra_personal_fields_allow_bundle(host):
+    host.model = managed()
+    host.model["flds"].insert(0, dict(name="PersonalHead"))
+    host.model["flds"].insert(10, dict(name="Flag"))
+    host.model["flds"].append(dict(name="Occ-One-Piece"))
+    info, _ = a.inspect_model(host.model)
+    assert info["version"] == "0.11.0"
 
 
 def test_restart_then_bundle(host, monkeypatch):

@@ -30,12 +30,55 @@ HERE = Path(__file__).resolve().parent
 REPO = "tash-agentic/jp-mining-note"
 API = f"https://api.github.com/repos/{REPO}/releases"
 PACKAGE = "jpmn_audio_restart"
-FIELDS = """Key Word WordReading PAOverride PAPositions PADoNotTest isVerb PartOfSpeech
-WordAudio SentenceAudio PrimaryDefinition Sentence SentenceReading Picture SecondaryDefinition
-IsTargetedSentenceCard PAOverrideText WordReadingHiragana AdditionalNotes ExtraDefinitions
-Hint PAShowInfo IsSentenceCard SeparateSentenceAudioCard SeparateWritingCard PASeparateWordCard
-PASeparateSentenceCard IsHoverCard IsClickCard HintNotHidden PATestOnlyWord PrimaryDefinitionPicture
-AltDisplay AltDisplayPASentenceCard PASilence UtilityDictionaries AJTWordPitch""".split()
+FIELDS = [
+    "Key",
+    "Word",
+    "WordReading",
+    "PAOverride",
+    "PAPositions",
+    "PADoNotTest",
+    "isVerb",
+    "PartOfSpeech",
+    "WordAudio",
+    "SentenceAudio",
+    "AIExplanation",
+    "QuickDescription",
+    "PrimaryDefinition",
+    "sankoku8-gpt-5.6-luna",
+    "JPDefinition",
+    "Sentence",
+    "SentenceReading",
+    "Picture",
+    "SecondaryDefinition",
+    "FrequentMixups",
+    "IsTargetedSentenceCard",
+    "PAOverrideText",
+    "WordReadingHiragana",
+    "AdditionalNotes",
+    "ExtraDefinitions",
+    "Comment",
+    "JLPT Level",
+    "Source",
+    "Sibling",
+    "Hint",
+    "PAShowInfo",
+    "Map",
+    "IsSentenceCard",
+    "SeparateSentenceAudioCard",
+    "SeparateWritingCard",
+    "PASeparateWordCard",
+    "PASeparateSentenceCard",
+    "IsHoverCard",
+    "IsClickCard",
+    "HintNotHidden",
+    "PATestOnlyWord",
+    "PrimaryDefinitionPicture",
+    "AltDisplay",
+    "AltDisplayPASentenceCard",
+    "PASilence",
+    "UtilityDictionaries",
+    "AJTWordPitch",
+]
 MEDIA = {"_editor.css", "_field.css", "_jpmn-options.js", "_silence.wav",
          "_jpdb.png", "_jiten.png", "_nadeshiko.webp", "_NotoSansJP-Regular.otf",
          "_NotoSansJP-Bold.otf", "_NotoSerifJP-Regular.otf", "_NotoSerifJP-Bold.otf"}
@@ -164,8 +207,16 @@ def card_hash(cards):
 
 def inspect_model(model):
     info, overrides = stamp(model["css"])
-    if model["type"] != 0 or [f["name"] for f in model["flds"]] != FIELDS:
+    names = [f["name"] for f in model["flds"]]
+    if (model["type"] != 0 or not all(isinstance(n, str) for n in names)
+            or len({n.casefold() for n in names}) != len(names)):
         raise UnsafeUpdate("Local field layout differs. Manual migration may require a full sync.")
+    missing = [f for f in FIELDS if f not in names]
+    if missing:
+        shown = ", ".join(missing[:5]) + ("..." if len(missing) > 5 else "")
+        raise UnsafeUpdate(
+            f"Missing mandatory fields ({shown}). Update stopped. Manual migration may require a full sync."
+        )
     current = {t["name"]: {s: t[s] for s in ("qfmt", "afmt")} for t in model["tmpls"]}
     if len(current) != len(model["tmpls"]) or card_hash(current) != info["cards"]:
         raise UnsafeUpdate("Local card edits detected. No templates replaced.")
