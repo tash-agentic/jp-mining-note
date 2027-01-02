@@ -1,5 +1,36 @@
 # jp-mining-note
 
+## Install and update
+
+For a **new profile**, download the starter deck and Restart Audio add-on from
+[GitHub Releases](https://github.com/tash-agentic/jp-mining-note/releases/latest).
+Import the .apkg once, install the .ankiaddon from file and restart. No AnkiWeb
+ID or GitHub credentials are needed. Never import the starter deck over an existing
+mining collection. Existing unmarked templates require a separate migration.
+
+The add-on checks once a day per profile on startup. Use **Tools > Check for Updates
+(JP Mining Note)** at any time. In the add-on configuration, set `auto_update` to
+`false` for manual checks only or change `update_channel` from `stable` to `dev`
+to receive development builds and newer stable releases. Restart after code updates so the new add-on can check the template bundle. With automatic checks disabled, run the manual check again after restart.
+Switching to stable waits for the next newer stable version.
+
+Release cards load runtime settings from `_jpmn-options.js`. Put custom styling below `/* User overrides */`. Edited runtime options, media CSS and extra personal fields are preserved. Edits to managed card HTML or CSS, missing mandatory fields, unfamiliar card layouts and schema changes block automatic replacement. Model snapshots and changed media are kept under the add-on's `user_files/backups` folder. Close Anki before restoring files.
+The updater trusts the GitHub repository and its release publishers. Checksums
+detect corrupted downloads and do not authenticate a compromised publisher.
+
+### Release maintainers
+
+From tools with Python 3.12, requirements.txt, anki==26.11 and Dart Sass installed,
+run `python release.py v0.12.0-dev.1 ../dist` to rehearse locally. The starter
+schema is pinned in [the packager](tools/release.py). Its 47 mandatory fields and five card
+types define the public release baseline (extra personal fields are allowed anywhere in a
+user's note type and preserved across updates), separate from the old 38-field example deck.
+Tag tested commits on dev with vX.Y.Z-dev.N for prereleases and the approved
+commit on master with vX.Y.Z for stable. The workflow publishes five files.
+Test the dev package on a disposable profile on Desktop and Kioku before stable.
+Check tap, replay, flip, grade and exit with overlapping audio, then verify
+the updated model syncs without a full upload and local options remain intact.
+
 This repository is a personal fork of [Aquafina-water-bottle/jp-mining-note](https://github.com/Aquafina-water-bottle/jp-mining-note).
 The original is an Anki card template for studying Japanese.
 This fork keeps that note and changes the pitch display, the phone layout, the related-card lists, and audio playback.

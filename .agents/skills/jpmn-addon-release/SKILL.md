@@ -27,7 +27,7 @@ from pathlib import Path
 src = Path("addons/jpmn_audio_restart")
 out = Path("addons/jpmn_audio_restart.ankiaddon")
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-    for name in ("__init__.py", "manifest.json"):
+    for name in ("__init__.py", "manifest.json", "config.json"):
         zf.write(src / name, arcname=name)
 '
 ```
@@ -38,11 +38,11 @@ Run from `tools/`:
 ```bash
 python3 -m pytest ./tests/test_audio_restart.py ./tests/test_repo_invariants.py -v
 ```
-Confirm `test_ankiaddon_package_is_a_flat_zip_of_the_source` passes (exact archive root members `["__init__.py", "manifest.json"]` matching source bytes).
+Confirm `test_ankiaddon_package_is_a_flat_zip_of_the_source` passes (exact archive root members `["__init__.py", "manifest.json", "config.json"]` matching source bytes).
 
 ## 4. User Device Reminder
 
 Note sync does **not** sync add-ons and `make.py` does **not** build/install `.ankiaddon`. Remind the user:
 - **Desktop Anki & Kioku `>=0.2.12`**: Tools > Add-ons > Install from file… -> `addons/jpmn_audio_restart.ankiaddon`, then restart (close Kioku from app switcher on iPhone).
-- **Kioku `<0.2.12` fallback**: Place `__init__.py` and `manifest.json` in `Files > On My iPhone > Kioku > Anki2/addons21/jpmn_audio_restart/`.
+- **Kioku `<0.2.12` fallback**: Place `__init__.py`, `manifest.json` and `config.json` in `Files > On My iPhone > Kioku > Anki2/addons21/jpmn_audio_restart/`.
 - **Not verified here**: Live playback on desktop Anki, Kioku, or AnkiMobile.

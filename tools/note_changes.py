@@ -12,9 +12,15 @@ class Version:
     def __init__(self, *args):
         assert len(args) == 4
         self.ints = tuple(args)
+        self.dev = None
 
     @classmethod
     def from_str(cls, str_ver):
+        core, _, dev = str_ver.partition("-dev.")
+        if core.count(".") == 2:
+            version = cls(*(int(i) for i in core.split(".")), 0)
+            version.dev = int(dev) if dev else None
+            return version
         assert str_ver.count(".") == 3
         assert str_ver.replace(".", "").isdigit()
         ints = tuple(int(i) for i in str_ver.split("."))
@@ -29,7 +35,10 @@ class Version:
         """
         assert isinstance(other, Version), other
 
-        for i, j in zip(self.ints, other.ints):
+        def key(version):
+            return (*version.ints, version.dev is None, version.dev or 0)
+
+        for i, j in zip(key(self), key(other)):
             if i < j:
                 return -1
             if i > j:
